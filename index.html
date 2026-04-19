@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeLandBD – Your Gateway to Real Estate Success</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Landing-specific overrides */
+    .landing-nav {
+      height: 56px;
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 18px;
+      letter-spacing: 0.5px;
+    }
+    .landing-hero {
+      padding: 80px 20px 60px;
+    }
+    .landing-hero h1 { font-size: 2.8rem; }
+    .hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .stats-row {
+      display: flex;
+      gap: 40px;
+      justify-content: center;
+      margin-top: 48px;
+      flex-wrap: wrap;
+    }
+    .stat-item { text-align: center; }
+    .stat-item .num { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+    .stat-item .lbl { font-size: 0.8rem; color: var(--gray-500); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="landing-nav">
+  <a href="index.html" class="navbar-logo">
+    <img src="/realestate/assets/logo/logo.jpg" alt="HomeLandBD" style="height:36px;object-fit:contain;" onerror="this.style.display='none'" />
+    HomeLandBD
+  </a>
+  <a href="auth.html" class="btn btn-primary">Get Started →</a>
+</nav>
+
+<!-- HERO -->
+<section class="landing-hero">
+  <div class="hero-badge">🏡 Trusted by 10,000+ customers</div>
+  <h1>Your Gateway to <span>Real Estate</span><br>Success</h1>
+  <p>Buy, sell, develop, and invest in properties with confidence. Join thousands of satisfied customers who trust us for their real estate needs.</p>
+  <div class="hero-btns">
+    <a href="auth.html" class="btn btn-primary btn-lg">Start Your Journey →</a>
+    <a href="home.html" class="btn btn-outline btn-lg">Explore Properties</a>
+  </div>
+  <div class="stats-row">
+    <div class="stat-item"><div class="num">10K+</div><div class="lbl">Happy Customers</div></div>
+    <div class="stat-item"><div class="num">5K+</div><div class="lbl">Properties Listed</div></div>
+    <div class="stat-item"><div class="num">$2B+</div><div class="lbl">Total Transactions</div></div>
+    <div class="stat-item"><div class="num">98%</div><div class="lbl">Satisfaction Rate</div></div>
+  </div>
+</section>
+
+<!-- DIVIDER -->
+<div class="landing-divider"></div>
+
+<!-- FEATURES -->
+<section style="padding: 48px 20px; text-align: center;">
+  <h2 style="margin-bottom: 8px;">Everything You Need in Real Estate</h2>
+  <p style="color: var(--gray-500); margin-bottom: 36px; font-size: 0.95rem;">Four powerful ways to grow your real estate portfolio</p>
+  <div class="landing-features">
+
+    <a href="home.html" class="feature-card" style="text-decoration:none;color:inherit;">
+      <div class="feat-icon green" style="background:#dcfce7;color:#16a34a;">🏠</div>
+      <h3>Buy Property</h3>
+      <p>Find your dream home or investment property from our curated listings across the country.</p>
+    </a>
+
+    <a href="sell.html" class="feature-card" style="text-decoration:none;color:inherit;">
+      <div class="feat-icon blue" style="background:#dbeafe;color:#2563eb;">🏗</div>
+      <h3>Sell Property</h3>
+      <p>List your property and reach thousands of potential buyers quickly and effectively.</p>
+    </a>
+
+    <a href="development.html" class="feature-card" style="text-decoration:none;color:inherit;">
+      <div class="feat-icon orange" style="background:#fef3c7;color:#d97706;">🏚</div>
+      <h3>Development</h3>
+      <p>Request or post development projects for your land or property with expert partners.</p>
+    </a>
+
+    <a href="invest.html" class="feature-card" style="text-decoration:none;color:inherit;">
+      <div class="feat-icon purple" style="background:#ede9fe;color:#7c3aed;">📈</div>
+      <h3>Invest</h3>
+      <p>Invest in hotel shares and earn passive income from premium hospitality properties.</p>
+    </a>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<div class="landing-divider"></div>
+<footer class="footer">
+  © 2026 HomeLandBD. All rights reserved.
+</footer>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

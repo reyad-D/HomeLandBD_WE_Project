@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeLandBD – Property Development</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<script src="shared-nav.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>injectNav('dev'));</script>
+
+<main class="main-content">
+
+  <!-- DEV SERVICES -->
+  <h2 style="margin-bottom:16px;">Development Services</h2>
+  <div class="dev-services">
+
+    <div class="dev-service-item" onclick="showToast('Construction services selected','success')">
+      <div class="dev-svc-icon" style="background:#fee2e2;color:#dc2626;">🏗</div>
+      <div><div class="dev-svc-name">Construction</div><div class="dev-svc-sub">Full build projects</div></div>
+    </div>
+
+    <div class="dev-service-item" onclick="showToast('Renovation services selected','success')">
+      <div class="dev-svc-icon" style="background:#fef3c7;color:#d97706;">🔧</div>
+      <div><div class="dev-svc-name">Renovation</div><div class="dev-svc-sub">Remodel & upgrade</div></div>
+    </div>
+
+    <div class="dev-service-item" onclick="showToast('Interior Design services selected','success')">
+      <div class="dev-svc-icon" style="background:#ede9fe;color:#7c3aed;">🛋</div>
+      <div><div class="dev-svc-name">Interior Design</div><div class="dev-svc-sub">Space transformation</div></div>
+    </div>
+
+    <div class="dev-service-item" onclick="showToast('Landscaping services selected','success')">
+      <div class="dev-svc-icon" style="background:#dcfce7;color:#16a34a;">🌿</div>
+      <div><div class="dev-svc-name">Landscaping</div><div class="dev-svc-sub">Outdoor beautification</div></div>
+    </div>
+
+    <div class="dev-service-item" onclick="showToast('Electrical & Plumbing services selected','success')">
+      <div class="dev-svc-icon" style="background:#fef9c3;color:#ca8a04;">⚡</div>
+      <div><div class="dev-svc-name">Electrical & Plumbing</div><div class="dev-svc-sub">MEP systems</div></div>
+    </div>
+
+    <div class="dev-service-item" onclick="showToast('Solar Installation services selected','success')">
+      <div class="dev-svc-icon" style="background:#ffedd5;color:#ea580c;">☀</div>
+      <div><div class="dev-svc-name">Solar Installation</div><div class="dev-svc-sub">Green energy</div></div>
+    </div>
+
+    <div class="dev-service-item" onclick="showToast('Security Systems services selected','success')">
+      <div class="dev-svc-icon" style="background:#f1f5f9;color:#475569;">🔒</div>
+      <div><div class="dev-svc-name">Security Systems</div><div class="dev-svc-sub">Smart security</div></div>
+    </div>
+
+    <div class="dev-service-item" onclick="showToast('Architecture services selected','success')">
+      <div class="dev-svc-icon" style="background:#dbeafe;color:#2563eb;">📐</div>
+      <div><div class="dev-svc-name">Architecture</div><div class="dev-svc-sub">Design & planning</div></div>
+    </div>
+
+  </div>
+
+  <!-- PAGE HEADER FOR DEV -->
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+    <button class="back-btn" onclick="history.back()">←</button>
+    <div>
+      <div class="page-title">Property Development</div>
+      <div class="page-sub">Request or post development projects</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-bar tab-group">
+    <div class="tab-item active" data-pane="browsePane">Browse Projects</div>
+    <div class="tab-item" data-pane="submitPane">Submit Request</div>
+  </div>
+
+  <!-- BROWSE PANE -->
+  <div class="tab-pane active" id="browsePane">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+
+      <div style="border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden;transition:all 0.2s ease;cursor:pointer;" onmouseover="this.style.boxShadow='0 8px 24px rgba(0,0,0,0.1)'" onmouseout="this.style.boxShadow=''">
+        <img src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=600&q=80" alt="project" style="width:100%;height:150px;object-fit:cover;" />
+        <div style="padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;font-size:0.95rem;">Luxury Condo Complex</span>
+            <span style="background:#dcfce7;color:#16a34a;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:20px;">Open</span>
+          </div>
+          <div style="font-size:0.78rem;color:var(--gray-500);margin-bottom:6px;">📍 Miami, FL • Construction</div>
+          <div style="font-size:0.82rem;color:var(--gray-600);margin-bottom:10px;">20-unit luxury condo development near the waterfront.</div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+            <span style="color:var(--gray-500);">Budget:</span>
+            <span style="font-weight:700;color:var(--primary);">$5,000,000</span>
+          </div>
+          <button class="btn btn-outline btn-sm btn-full" style="margin-top:12px;" onclick="showToast('Contact request sent!','success')">Express Interest</button>
+        </div>
+      </div>
+
+      <div style="border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;" onmouseover="this.style.boxShadow='0 8px 24px rgba(0,0,0,0.1)'" onmouseout="this.style.boxShadow=''">
+        <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80" alt="project" style="width:100%;height:150px;object-fit:cover;" />
+        <div style="padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;font-size:0.95rem;">Office Park Renovation</span>
+            <span style="background:#dcfce7;color:#16a34a;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:20px;">Open</span>
+          </div>
+          <div style="font-size:0.78rem;color:var(--gray-500);margin-bottom:6px;">📍 Chicago, IL • Renovation</div>
+          <div style="font-size:0.82rem;color:var(--gray-600);margin-bottom:10px;">Complete modernization of 1990s office park with green upgrades.</div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+            <span style="color:var(--gray-500);">Budget:</span>
+            <span style="font-weight:700;color:var(--primary);">$1,200,000</span>
+          </div>
+          <button class="btn btn-outline btn-sm btn-full" style="margin-top:12px;" onclick="showToast('Contact request sent!','success')">Express Interest</button>
+        </div>
+      </div>
+
+      <div style="border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;" onmouseover="this.style.boxShadow='0 8px 24px rgba(0,0,0,0.1)'" onmouseout="this.style.boxShadow=''">
+        <img src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600&q=80" alt="project" style="width:100%;height:150px;object-fit:cover;" />
+        <div style="padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;font-size:0.95rem;">Solar Farm Installation</span>
+            <span style="background:#fef3c7;color:#b45309;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:20px;">Pending</span>
+          </div>
+          <div style="font-size:0.78rem;color:var(--gray-500);margin-bottom:6px;">📍 Phoenix, AZ • Solar</div>
+          <div style="font-size:0.82rem;color:var(--gray-600);margin-bottom:10px;">10-acre solar installation for residential development community.</div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+            <span style="color:var(--gray-500);">Budget:</span>
+            <span style="font-weight:700;color:var(--primary);">$800,000</span>
+          </div>
+          <button class="btn btn-outline btn-sm btn-full" style="margin-top:12px;" onclick="showToast('Contact request sent!','success')">Express Interest</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SUBMIT PANE -->
+  <div class="tab-pane" id="submitPane">
+    <div class="dev-form-box">
+      <div class="form-title">🏗 Development Request Form</div>
+      <div class="form-sub">Submit your land or property for development consideration</div>
+
+      <h4 style="margin-bottom:14px;">Project Details</h4>
+
+      <div class="form-group">
+        <label class="form-label">Project Title <span>*</span></label>
+        <input type="text" class="form-input" id="devTitle" placeholder="e.g. Mixed-Use Development Project" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Project Description <span>*</span></label>
+        <textarea class="form-input form-textarea" id="devDesc" placeholder="Describe your development project in detail..."></textarea>
+      </div>
+
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label class="form-label">Development Type <span>*</span></label>
+          <select class="form-input form-select" id="devType">
+            <option value="">Select type</option>
+            <option>Construction</option>
+            <option>Renovation</option>
+            <option>Interior Design</option>
+            <option>Landscaping</option>
+            <option>Electrical & Plumbing</option>
+            <option>Solar Installation</option>
+            <option>Security Systems</option>
+            <option>Architecture</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estimated Budget (USD) <span>*</span></label>
+          <input type="number" class="form-input" id="devBudget" placeholder="e.g. 1000000" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Project Timeline <span>*</span></label>
+        <input type="text" class="form-input" id="devTimeline" placeholder="e.g. 18 months" />
+      </div>
+
+      <h4 class="section-divider">Location Details</h4>
+
+      <div class="form-group">
+        <label class="form-label">Street Address <span>*</span></label>
+        <input type="text" class="form-input" id="devAddr" placeholder="e.g. 123 Development Way" />
+      </div>
+
+      <div class="form-row cols-3">
+        <div class="form-group">
+          <label class="form-label">City <span>*</span></label>
+          <input type="text" class="form-input" id="devCity" placeholder="e.g. Seattle" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">State <span>*</span></label>
+          <input type="text" class="form-input" id="devState" placeholder="e.g. WA" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Land Area (sqft) <span>*</span></label>
+          <input type="number" class="form-input" id="devArea" placeholder="e.g. 50000" />
+        </div>
+      </div>
+
+      <h4 class="section-divider">Supporting Documents</h4>
+
+      <div class="upload-area" onclick="document.getElementById('docInput').click()">
+        <div class="upload-icon">⬆</div>
+        <div class="upload-text">Upload land documents, surveys, or plans</div>
+        <div class="upload-hint">PDF, JPG, PNG up to 20MB each</div>
+        <button class="btn btn-outline btn-sm" type="button">Select Files</button>
+      </div>
+      <input type="file" id="docInput" multiple style="display:none" onchange="showToast(this.files.length+' file(s) selected','success')" />
+
+      <button class="btn btn-primary btn-full btn-lg" style="margin-top:24px;" onclick="handleDevSubmit()">+ Submit Development Request</button>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">© 2026 HomeLandBD. All rights reserved.</footer>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+<script>
+  function handleDevSubmit() {
+    const title = document.getElementById('devTitle').value.trim();
+    const desc = document.getElementById('devDesc').value.trim();
+    const type = document.getElementById('devType').value;
+    const budget = document.getElementById('devBudget').value.trim();
+    const timeline = document.getElementById('devTimeline').value.trim();
+    const addr = document.getElementById('devAddr').value.trim();
+    const city = document.getElementById('devCity').value.trim();
+    const area = document.getElementById('devArea').value.trim();
+
+    if (!title || !desc || !type || !budget || !timeline || !addr || !city || !area) {
+      showToast('Please fill all required fields', 'error'); return;
+    }
+    showToast('Development request submitted successfully! 🎉', 'success');
+    setTimeout(() => {
+      document.querySelectorAll('.form-input').forEach(i => i.value = '');
+    }, 1500);
+  }
+</script>
+</body>
+</html>

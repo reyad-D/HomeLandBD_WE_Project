@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeLandBD – Hotel Investment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<script src="shared-nav.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>injectNav('invest'));</script>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <button class="back-btn" onclick="history.back()">←</button>
+  <div>
+    <div class="page-title">Hotel Investment Opportunities</div>
+    <div class="page-sub">Invest in premium hotels and earn passive income</div>
+  </div>
+</div>
+
+<main class="main-content">
+
+  <!-- STATS -->
+  <div class="invest-stats">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#dcfce7;color:#16a34a;">🏨</div>
+      <div><div class="stat-label">Available Hotels</div><div class="stat-value">4</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#ede9fe;color:#7c3aed;">📈</div>
+      <div><div class="stat-label">Avg. Expected ROI</div><div class="stat-value">12.4%</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef3c7;color:#d97706;">💰</div>
+      <div><div class="stat-label">Total Value</div><div class="stat-value">$19.55M</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#dbeafe;color:#2563eb;">🔗</div>
+      <div><div class="stat-label">Shares Available</div><div class="stat-value">13,200</div></div>
+    </div>
+  </div>
+
+  <!-- HOTEL GRID -->
+  <div class="hotel-grid">
+
+    <!-- Hotel 1 -->
+    <div class="hotel-card">
+      <div style="position:relative;">
+        <img class="hotel-img" src="https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=600&q=80" alt="Resort" />
+        <span class="status-badge" style="position:absolute;top:10px;right:10px;">Available</span>
+      </div>
+      <div class="hotel-info">
+        <div class="hotel-name">Grand Paradise Resort & Spa</div>
+        <div class="hotel-location">📍 Maldives</div>
+        <div class="hotel-desc">Luxury beachfront resort with 200 rooms, 3 restaurants, full-service spa, and conference facilities.</div>
+        <div class="hotel-metrics">
+          <div><div class="metric-label">Price per Share</div><div class="metric-value">$500</div></div>
+          <div><div class="metric-label">Expected ROI</div><div class="metric-value green">12.5%</div></div>
+        </div>
+        <div class="shares-row">
+          <div class="shares-label"><span>Shares Available</span><span>3,500 / 10,000</span></div>
+          <div class="shares-bar"><div class="shares-fill" style="width:35%"></div></div>
+        </div>
+        <div class="hotel-tags">
+          <span class="hotel-tag">🏖 Beach Access</span>
+          <span class="hotel-tag">💆 Spa</span>
+          <span class="hotel-tag">🏊 Pool</span>
+          <span class="hotel-tag">+3 more</span>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="openInvestModal('Grand Paradise Resort & Spa','$500','12.5%')">Invest Now</button>
+      </div>
+    </div>
+
+    <!-- Hotel 2 -->
+    <div class="hotel-card">
+      <div style="position:relative;">
+        <img class="hotel-img" src="https://images.unsplash.com/photo-1551882547-ff40c4a49f4e?w=600&q=80" alt="Boutique" />
+        <span class="status-badge" style="position:absolute;top:10px;right:10px;">Available</span>
+      </div>
+      <div class="hotel-info">
+        <div class="hotel-name">Urban Boutique Hotel</div>
+        <div class="hotel-location">📍 New York City, USA</div>
+        <div class="hotel-desc">Modern boutique hotel in downtown district with 80 uniquely designed rooms and rooftop bar.</div>
+        <div class="hotel-metrics">
+          <div><div class="metric-label">Price per Share</div><div class="metric-value">$750</div></div>
+          <div><div class="metric-label">Expected ROI</div><div class="metric-value green">15%</div></div>
+        </div>
+        <div class="shares-row">
+          <div class="shares-label"><span>Shares Available</span><span>1,200 / 5,000</span></div>
+          <div class="shares-bar"><div class="shares-fill" style="width:24%"></div></div>
+        </div>
+        <div class="hotel-tags">
+          <span class="hotel-tag">🍹 Rooftop Bar</span>
+          <span class="hotel-tag">🍽 Restaurant</span>
+          <span class="hotel-tag">🏋 Fitness Center</span>
+          <span class="hotel-tag">+1 more</span>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="openInvestModal('Urban Boutique Hotel','$750','15%')">Invest Now</button>
+      </div>
+    </div>
+
+    <!-- Hotel 3 -->
+    <div class="hotel-card">
+      <div style="position:relative;">
+        <img class="hotel-img" src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=600&q=80" alt="Mountain" />
+        <span class="status-badge" style="position:absolute;top:10px;right:10px;">Available</span>
+      </div>
+      <div class="hotel-info">
+        <div class="hotel-name">Mountain Lodge Resort</div>
+        <div class="hotel-location">📍 Aspen, Colorado, USA</div>
+        <div class="hotel-desc">Year-round mountain resort with ski-in/ski-out access, 150 rooms, and outdoor adventure activities.</div>
+        <div class="hotel-metrics">
+          <div><div class="metric-label">Price per Share</div><div class="metric-value">$600</div></div>
+          <div><div class="metric-label">Expected ROI</div><div class="metric-value green">10.8%</div></div>
+        </div>
+        <div class="shares-row">
+          <div class="shares-label"><span>Shares Available</span><span>500 / 8,000</span></div>
+          <div class="shares-bar"><div class="shares-fill" style="width:6%"></div></div>
+        </div>
+        <div class="hotel-tags">
+          <span class="hotel-tag">⛷ Ski Access</span>
+          <span class="hotel-tag">💆 Spa</span>
+          <span class="hotel-tag">🍽 Restaurant</span>
+          <span class="hotel-tag">+2 more</span>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="openInvestModal('Mountain Lodge Resort','$600','10.8%')">Invest Now</button>
+      </div>
+    </div>
+
+    <!-- Hotel 4 -->
+    <div class="hotel-card">
+      <div style="position:relative;">
+        <img class="hotel-img" src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=600&q=80" alt="Convention" />
+        <span class="status-badge" style="position:absolute;top:10px;right:10px;">Available</span>
+      </div>
+      <div class="hotel-info">
+        <div class="hotel-name">Seaside Convention Hotel</div>
+        <div class="hotel-location">📍 Dubai, UAE</div>
+        <div class="hotel-desc">Large convention hotel with 350 rooms, ballroom, and meeting facilities near major airport.</div>
+        <div class="hotel-metrics">
+          <div><div class="metric-label">Price per Share</div><div class="metric-value">$400</div></div>
+          <div><div class="metric-label">Expected ROI</div><div class="metric-value green">11.2%</div></div>
+        </div>
+        <div class="shares-row">
+          <div class="shares-label"><span>Shares Available</span><span>8,000 / 15,000</span></div>
+          <div class="shares-bar"><div class="shares-fill" style="width:53%"></div></div>
+        </div>
+        <div class="hotel-tags">
+          <span class="hotel-tag">🎪 Convention Center</span>
+          <span class="hotel-tag">🏊 Pool</span>
+          <span class="hotel-tag">🍽 Multiple Restaurants</span>
+          <span class="hotel-tag">+1 more</span>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="openInvestModal('Seaside Convention Hotel','$400','11.2%')">Invest Now</button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- INVEST MODAL -->
+<div class="modal-overlay" id="investModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="iModalTitle">Invest in Hotel</h3>
+      <button class="modal-close" onclick="closeModal('investModal')">✕</button>
+    </div>
+    <div style="background:var(--gray-50);border-radius:var(--radius);padding:14px;margin-bottom:20px;display:flex;justify-content:space-between;">
+      <div><div style="font-size:0.75rem;color:var(--gray-500);">Price per Share</div><div id="iModalPrice" style="font-weight:800;font-size:1.1rem;"></div></div>
+      <div><div style="font-size:0.75rem;color:var(--gray-500);">Expected ROI</div><div id="iModalRoi" style="font-weight:800;font-size:1.1rem;color:var(--primary);"></div></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Number of Shares</label>
+      <input type="number" class="form-input" id="shareCount" placeholder="e.g. 10" min="1" oninput="calcTotal()" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Total Investment</label>
+      <input type="text" class="form-input" id="totalInvest" readonly placeholder="$0" style="background:var(--gray-50);font-weight:700;color:var(--primary);" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Payment Method</label>
+      <select class="form-input form-select">
+        <option>Bank Transfer</option>
+        <option>Credit Card</option>
+        <option>Crypto</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-full btn-lg" onclick="handleInvest()">Confirm Investment</button>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="investSuccessModal">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:3rem;margin-bottom:16px;">🎉</div>
+    <h3 style="margin-bottom:8px;">Investment Confirmed!</h3>
+    <p style="color:var(--gray-500);font-size:0.88rem;margin-bottom:24px;">Your investment has been successfully processed. You'll receive updates on your returns.</p>
+    <button class="btn btn-primary btn-full" onclick="closeModal('investSuccessModal')">Done</button>
+  </div>
+</div>
+
+<footer class="footer">© 2026 HomeLandBD. All rights reserved.</footer>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+<script>
+  let currentSharePrice = 0;
+
+  function openInvestModal(name, price, roi) {
+    document.getElementById('iModalTitle').textContent = 'Invest in ' + name;
+    document.getElementById('iModalPrice').textContent = price;
+    document.getElementById('iModalRoi').textContent = roi;
+    document.getElementById('shareCount').value = '';
+    document.getElementById('totalInvest').value = '';
+    currentSharePrice = parseInt(price.replace('$', '').replace(',', ''));
+    openModal('investModal');
+  }
+
+  function calcTotal() {
+    const count = parseInt(document.getElementById('shareCount').value) || 0;
+    const total = count * currentSharePrice;
+    document.getElementById('totalInvest').value = total > 0 ? '৳' + total.toLocaleString() : '';
+  }
+
+  function handleInvest() {
+    const count = document.getElementById('shareCount').value;
+    if (!count || parseInt(count) < 1) { showToast('Please enter number of shares', 'error'); return; }
+    closeModal('investModal');
+    setTimeout(() => openModal('investSuccessModal'), 300);
+  }
+</script>
+</body>
+</html>

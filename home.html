@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeLandBD – Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<script src="shared-nav.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>injectNav('home'));</script>
+
+<main class="main-content">
+
+  <!-- CATEGORY QUICK LINKS -->
+  <div class="category-grid">
+    <a href="buy.html" class="category-card">
+      <div class="category-card-left">
+        <div class="cat-icon green">🏠</div>
+        <div><div class="cat-label">Buy</div><div class="cat-sub">Find Property</div></div>
+      </div>
+      <span class="cat-arrow">›</span>
+    </a>
+    <a href="sell.html" class="category-card">
+      <div class="category-card-left">
+        <div class="cat-icon blue">🏗</div>
+        <div><div class="cat-label">Sell</div><div class="cat-sub">List Property</div></div>
+      </div>
+      <span class="cat-arrow">›</span>
+    </a>
+    <a href="development.html" class="category-card">
+      <div class="category-card-left">
+        <div class="cat-icon orange">🏚</div>
+        <div><div class="cat-label">Development</div><div class="cat-sub">Request/Post</div></div>
+      </div>
+      <span class="cat-arrow">›</span>
+    </a>
+    <a href="invest.html" class="category-card">
+      <div class="category-card-left">
+        <div class="cat-icon purple">📈</div>
+        <div><div class="cat-label">Invest</div><div class="cat-sub">Hotel Shares</div></div>
+      </div>
+      <span class="cat-arrow">›</span>
+    </a>
+  </div>
+
+  <!-- FEATURED PROPERTIES -->
+  <div class="section-header">
+    <h2>Featured Properties</h2>
+    <a href="buy.html" class="view-all-link">View All ›</a>
+  </div>
+
+  <div class="property-grid">
+
+    <!-- Card 1 -->
+    <div class="property-card" onclick="window.location.href='buy.html'">
+      <div class="property-img-wrap">
+        <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=600&q=80" alt="Luxury Villa" />
+        <span class="prop-badge badge-villa">Villa</span>
+        <span class="status-badge">Available</span>
+        <button class="wishlist-btn">🤍</button>
+      </div>
+      <div class="property-info">
+        <div class="property-name">Luxury Villa with Ocean View</div>
+        <div class="property-location">📍 Miami Beach, FL</div>
+        <div class="property-price">$1,250,000</div>
+        <div class="property-meta">
+          <span class="prop-meta-item">🛏 5 Beds</span>
+          <span class="prop-meta-item">🚿 4 Baths</span>
+          <span class="prop-meta-item">📐 4,500 sqft</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="property-card" onclick="window.location.href='buy.html'">
+      <div class="property-img-wrap">
+        <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600&q=80" alt="Apartment" />
+        <span class="prop-badge badge-apartment">Apartment</span>
+        <span class="status-badge">Available</span>
+        <button class="wishlist-btn">🤍</button>
+      </div>
+      <div class="property-info">
+        <div class="property-name">Modern Downtown Apartment</div>
+        <div class="property-location">📍 New York, NY</div>
+        <div class="property-price">$450,000</div>
+        <div class="property-meta">
+          <span class="prop-meta-item">🛏 2 Beds</span>
+          <span class="prop-meta-item">🚿 2 Baths</span>
+          <span class="prop-meta-item">📐 1,200 sqft</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="property-card" onclick="window.location.href='buy.html'">
+      <div class="property-img-wrap">
+        <img src="https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=600&q=80" alt="Family Home" />
+        <span class="prop-badge badge-house">House</span>
+        <span class="status-badge">Available</span>
+        <button class="wishlist-btn">🤍</button>
+      </div>
+      <div class="property-info">
+        <div class="property-name">Spacious Family Home</div>
+        <div class="property-location">📍 Austin, TX</div>
+        <div class="property-price">$675,000</div>
+        <div class="property-meta">
+          <span class="prop-meta-item">🛏 4 Beds</span>
+          <span class="prop-meta-item">🚿 3 Baths</span>
+          <span class="prop-meta-item">📐 2,800 sqft</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="property-card" onclick="window.location.href='buy.html'">
+      <div class="property-img-wrap">
+        <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&q=80" alt="Commercial" />
+        <span class="prop-badge badge-commercial">Commercial</span>
+        <span class="status-badge">Available</span>
+        <button class="wishlist-btn">🤍</button>
+      </div>
+      <div class="property-info">
+        <div class="property-name">Prime Commercial Space</div>
+        <div class="property-location">📍 Los Angeles, CA</div>
+        <div class="property-price">$890,000</div>
+      </div>
+    </div>
+
+    <!-- Card 5 -->
+    <div class="property-card" onclick="window.location.href='buy.html'">
+      <div class="property-img-wrap">
+        <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=600&q=80" alt="Land" />
+        <span class="prop-badge badge-land">Land</span>
+        <span class="status-badge">Available</span>
+        <button class="wishlist-btn">🤍</button>
+      </div>
+      <div class="property-info">
+        <div class="property-name">Development Land – 10 Acres</div>
+        <div class="property-location">📍 Phoenix, AZ</div>
+        <div class="property-price">$520,000</div>
+      </div>
+    </div>
+
+    <!-- Card 6 -->
+    <div class="property-card" onclick="window.location.href='buy.html'">
+      <div class="property-img-wrap">
+        <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&q=80" alt="Studio" />
+        <span class="prop-badge badge-apartment">Apartment</span>
+        <span class="status-badge">Available</span>
+        <button class="wishlist-btn">🤍</button>
+      </div>
+      <div class="property-info">
+        <div class="property-name">Cozy Studio Apartment</div>
+        <div class="property-location">📍 Chicago, IL</div>
+        <div class="property-price">$185,000</div>
+        <div class="property-meta">
+          <span class="prop-meta-item">🛏 0 Beds</span>
+          <span class="prop-meta-item">🚿 1 Bath</span>
+          <span class="prop-meta-item">📐 450 sqft</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">© 2026 HomeLandBD. All rights reserved.</footer>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

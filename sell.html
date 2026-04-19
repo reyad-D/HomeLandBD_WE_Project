@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeLandBD – Sell Property</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<script src="shared-nav.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>injectNav('sell'));</script>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <button class="back-btn" onclick="history.back()">←</button>
+  <div>
+    <div class="page-title">Sell Your Property</div>
+    <div class="page-sub">List your property to reach thousands of buyers</div>
+  </div>
+</div>
+
+<main class="main-content">
+  <div class="two-col">
+
+    <!-- LEFT: FORM -->
+    <div>
+      <div style="background:var(--white);border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px;">
+
+        <h3 style="margin-bottom:4px;">Property Details</h3>
+        <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:20px;">Fill in the details about your property</p>
+
+        <h4 style="margin-bottom:14px;color:var(--gray-700);">Basic Information</h4>
+
+        <div class="form-group">
+          <label class="form-label">Property Title <span>*</span></label>
+          <input type="text" class="form-input" id="propTitle" placeholder="e.g. Beautiful Family Home with Pool" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description <span>*</span></label>
+          <textarea class="form-input form-textarea" id="propDesc" placeholder="Describe your property in detail..."></textarea>
+        </div>
+
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label class="form-label">Property Type <span>*</span></label>
+            <select class="form-input form-select" id="propType">
+              <option value="">Select type</option>
+              <option>Villa</option>
+              <option>Apartment</option>
+              <option>House</option>
+              <option>Commercial</option>
+              <option>Land</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Price (USD) <span>*</span></label>
+            <input type="number" class="form-input" id="propPrice" placeholder="e.g. 500000" />
+          </div>
+        </div>
+
+        <h4 class="section-divider">Location</h4>
+
+        <div class="form-group">
+          <label class="form-label">Street Address <span>*</span></label>
+          <input type="text" class="form-input" id="propAddr" placeholder="e.g. 123 Main Street" />
+        </div>
+
+        <div class="form-row cols-3">
+          <div class="form-group">
+            <label class="form-label">City <span>*</span></label>
+            <input type="text" class="form-input" id="propCity" placeholder="e.g. New York" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">State <span>*</span></label>
+            <input type="text" class="form-input" id="propState" placeholder="e.g. NY" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Zip Code</label>
+            <input type="text" class="form-input" id="propZip" placeholder="e.g. 10001" />
+          </div>
+        </div>
+
+        <h4 class="section-divider">Property Features</h4>
+
+        <div class="form-row cols-3">
+          <div class="form-group">
+            <label class="form-label">Bedrooms</label>
+            <input type="number" class="form-input" id="propBeds" placeholder="e.g. 3" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bathrooms</label>
+            <input type="number" class="form-input" id="propBaths" placeholder="e.g. 2" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Area (sqft) <span>*</span></label>
+            <input type="number" class="form-input" id="propArea" placeholder="e.g. 2000" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Year Built</label>
+          <input type="number" class="form-input" id="propYear" placeholder="e.g. 2020" style="max-width:200px;" />
+        </div>
+
+        <div style="display:flex;gap:20px;margin-bottom:20px;">
+          <label class="checkbox-group"><input type="checkbox" id="chkParking" /> Parking Available</label>
+          <label class="checkbox-group"><input type="checkbox" id="chkFurnished" /> Furnished</label>
+        </div>
+
+        <h4 class="section-divider">Property Images</h4>
+
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('imgInput').click()">
+          <div class="upload-icon">⬆</div>
+          <div class="upload-text">Drag and drop images here, or click to select</div>
+          <div class="upload-hint">PNG, JPG up to 10MB each</div>
+          <button class="btn btn-outline btn-sm" type="button">Select Images</button>
+        </div>
+        <input type="file" id="imgInput" multiple accept="image/*" style="display:none" onchange="handleImgUpload(this)" />
+        <div id="imgPreview" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"></div>
+
+        <div style="margin-top:24px;">
+          <button class="btn btn-primary btn-full btn-lg" onclick="handleListProperty()">+ List Property</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: MY LISTINGS -->
+    <div class="sidebar-listing">
+      <h4>My Listings</h4>
+      <p class="sub">Your active property listings</p>
+      <div class="mini-listing" id="myListings">
+
+        <div class="mini-prop">
+          <img class="mini-prop-img" src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=200&q=80" alt="Villa" />
+          <div class="mini-prop-info">
+            <div class="mini-prop-name">Luxury Villa with Ocean View</div>
+            <div class="mini-prop-price">$1,250,000</div>
+            <span class="mini-badge">available</span>
+          </div>
+        </div>
+
+        <div class="mini-prop">
+          <img class="mini-prop-img" src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=200&q=80" alt="Apartment" />
+          <div class="mini-prop-info">
+            <div class="mini-prop-name">Modern Downtown Apartment</div>
+            <div class="mini-prop-price">$450,000</div>
+            <span class="mini-badge">available</span>
+          </div>
+        </div>
+
+        <div class="mini-prop">
+          <img class="mini-prop-img" src="https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=200&q=80" alt="House" />
+          <div class="mini-prop-info">
+            <div class="mini-prop-name">Spacious Family Home</div>
+            <div class="mini-prop-price">$675,000</div>
+            <span class="mini-badge">available</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:3rem;margin-bottom:16px;">🎉</div>
+    <h3 style="margin-bottom:8px;">Property Listed!</h3>
+    <p style="color:var(--gray-500);font-size:0.88rem;margin-bottom:24px;">Your property has been successfully listed and is now visible to thousands of buyers.</p>
+    <button class="btn btn-primary btn-full" onclick="closeModal('successModal');window.location.href='home.html'">Back to Home</button>
+  </div>
+</div>
+
+<footer class="footer">© 2026 HomeLandBD. All rights reserved.</footer>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+<script>
+  function handleListProperty() {
+    const title = document.getElementById('propTitle').value.trim();
+    const desc = document.getElementById('propDesc').value.trim();
+    const type = document.getElementById('propType').value;
+    const price = document.getElementById('propPrice').value.trim();
+    const addr = document.getElementById('propAddr').value.trim();
+    const city = document.getElementById('propCity').value.trim();
+    const area = document.getElementById('propArea').value.trim();
+
+    if (!title || !desc || !type || !price || !addr || !city || !area) {
+      showToast('Please fill all required fields', 'error');
+      return;
+    }
+
+    // Add to sidebar
+    const listing = document.getElementById('myListings');
+    const newProp = document.createElement('div');
+    newProp.className = 'mini-prop';
+    newProp.innerHTML = `
+      <div style="width:80px;height:60px;background:var(--gray-200);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.4rem;">🏠</div>
+      <div class="mini-prop-info">
+        <div class="mini-prop-name">${title}</div>
+        <div class="mini-prop-price">$${parseInt(price).toLocaleString()}</div>
+        <span class="mini-badge">available</span>
+      </div>`;
+    listing.insertBefore(newProp, listing.firstChild);
+
+    openModal('successModal');
+  }
+
+  function handleImgUpload(input) {
+    const preview = document.getElementById('imgPreview');
+    preview.innerHTML = '';
+    Array.from(input.files).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.style.cssText = 'width:80px;height:60px;object-fit:cover;border-radius:8px;border:1.5px solid var(--gray-200)';
+        preview.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    });
+    showToast(`${input.files.length} image(s) selected`, 'success');
+  }
+
+  // Drag and drop
+  const ua = document.getElementById('uploadArea');
+  ua.addEventListener('dragover', e => { e.preventDefault(); ua.style.background = 'var(--primary-light)'; });
+  ua.addEventListener('dragleave', () => { ua.style.background = ''; });
+  ua.addEventListener('drop', e => {
+    e.preventDefault();
+    ua.style.background = '';
+    const fakeInput = { files: e.dataTransfer.files };
+    handleImgUpload(fakeInput);
+  });
+</script>
+</body>
+</html>

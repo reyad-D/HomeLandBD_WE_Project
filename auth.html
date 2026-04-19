@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeLandBD – Login / Sign Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="auth-page">
+
+  <!-- NAV -->
+  <nav class="auth-nav">
+    <a href="index.html" class="navbar-logo">
+      <img src="/realestate/assets/logo/logo.jpg" alt="HomeLandBD" style="height:36px;object-fit:contain;" onerror="this.style.display='none'" />
+      HomeLandBD
+    </a>
+    <a href="index.html" style="font-size:0.88rem;color:var(--gray-600);font-weight:600;">← Back to Home</a>
+  </nav>
+
+  <!-- BODY -->
+  <div class="auth-body">
+    <div class="auth-card">
+      <div style="text-align:center;margin-bottom:24px;">
+        <h2 style="font-size:1.4rem;margin-bottom:6px;">Welcome</h2>
+        <p style="font-size:0.85rem;color:var(--gray-500);">Sign in to your account or create a new one</p>
+      </div>
+
+      <!-- TABS -->
+      <div class="auth-tabs">
+        <div class="auth-tab active" data-tab="login">Login</div>
+        <div class="auth-tab" data-tab="register">Create Account</div>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="loginEmail" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-pw-wrap">
+            <input type="password" class="form-input" id="loginPw" placeholder="••••••••" value="password" />
+            <button class="pw-toggle" type="button">👁</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:18px;">
+          <a href="#" style="font-size:0.82rem;color:var(--primary);font-weight:600;" onclick="showToast('Password reset email sent!','success');return false;">Forgot password?</a>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleLogin()">Sign In</button>
+        <p class="auth-demo">Demo: Use any email and password to sign in</p>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="registerForm" style="display:none;">
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input type="text" class="form-input" placeholder="Enter First name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-input" placeholder="Enter Last name" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="regEmail" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-pw-wrap">
+            <input type="password" class="form-input" id="regPw" placeholder="••••••••" />
+            <button class="pw-toggle" type="button">👁</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-pw-wrap">
+            <input type="password" class="form-input" id="regPw2" placeholder="••••••••" />
+            <button class="pw-toggle" type="button">👁</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="checkbox-group">
+            <input type="checkbox" id="agreeTerms" />
+            I agree to the <a href="#" style="color:var(--primary);font-weight:600;margin-left:4px;">Terms & Conditions</a>
+          </label>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleRegister()">Create Account</button>
+        <p class="auth-demo">Already have an account? <a href="#" style="color:var(--primary);font-weight:600;" onclick="switchToLogin();return false;">Sign in</a></p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer style="text-align:center;padding:16px;font-size:0.8rem;color:var(--gray-400);border-top:1px solid var(--gray-200);">
+    © 2026 HomeLandBD. All rights reserved.
+  </footer>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+<script>
+  initAuthTabs();
+
+  function handleLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pw = document.getElementById('loginPw').value.trim();
+    if (!email || !pw) { showToast('Please enter email and password', 'error'); return; }
+    showToast('Signing you in...', 'success');
+    setTimeout(() => { window.location.href = 'home.html'; }, 1000);
+  }
+
+  function handleRegister() {
+    const email = document.getElementById('regEmail').value.trim();
+    const pw = document.getElementById('regPw').value.trim();
+    const pw2 = document.getElementById('regPw2').value.trim();
+    const agreed = document.getElementById('agreeTerms').checked;
+    if (!email || !pw) { showToast('Please fill all required fields', 'error'); return; }
+    if (pw !== pw2) { showToast('Passwords do not match', 'error'); return; }
+    if (!agreed) { showToast('Please agree to the terms', 'error'); return; }
+    showToast('Account created! Redirecting...', 'success');
+    setTimeout(() => { window.location.href = 'home.html'; }, 1200);
+  }
+
+  function switchToLogin() {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('[data-tab="login"]').classList.add('active');
+    document.getElementById('loginForm').style.display = 'block';
+    document.getElementById('registerForm').style.display = 'none';
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    initAuthTabs();
+    initPwToggle();
+  });
+</script>
+</body>
+</html>
