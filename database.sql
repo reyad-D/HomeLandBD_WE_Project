@@ -1,35 +1,29 @@
 -- ============================================================
---  HomeLandBD – Complete MySQL Database Schema  (v8)
---  Changes from v7:
---   • users table: added nid_number, email_verified, otp_code, otp_expires_at
---   • otp_verifications table: for login-time OTP
+--  HomeLandBD – database schema (v2)
+--  Fresh install: run setup.php, or import this file into an
+--  empty database and then run setup.php to create accounts.
+--  Upgrading an old database: use migrations/001_upgrade_v1_to_v2.sql
 -- ============================================================
 
-CREATE DATABASE IF NOT EXISTS HomeLandBD
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4;
+SET time_zone = '+06:00';
 
-USE HomeLandBD;
-
--- -------------------------------------------------------
--- 1. USERS
--- -------------------------------------------------------
+-- 1. USERS ---------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
-  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  first_name       VARCHAR(80)  NOT NULL,
-  last_name        VARCHAR(80)  NOT NULL,
-  email            VARCHAR(180) NOT NULL UNIQUE,
-  password         VARCHAR(255) NOT NULL,        -- bcrypt hash
-  nid_number       VARCHAR(20)  DEFAULT NULL,    -- National ID (set once, never changed)
-  email_verified   TINYINT(1)   DEFAULT 0,       -- 1 = verified
-  otp_code         VARCHAR(6)   DEFAULT NULL,    -- current OTP
-  otp_expires_at   DATETIME     DEFAULT NULL,    -- OTP expiry
-  created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  first_name     VARCHAR(80)  NOT NULL,
+  last_name      VARCHAR(80)  NOT NULL,
+  email          VARCHAR(180) NOT NULL,
+  phone          VARCHAR(20)  NULL,
+  password       VARCHAR(255) NOT NULL,                 -- bcrypt / argon2 hash
+  status         ENUM('active','blocked') NOT NULL DEFAULT 'active',
+  last_login_at  DATETIME NULL,
+  created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 2. PROPERTIES
--- -------------------------------------------------------
+-- 2. PROPERTIES ----------------------------------------------
 CREATE TABLE IF NOT EXISTS properties (
   id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id      INT UNSIGNED NOT NULL,
@@ -41,55 +35,70 @@ CREATE TABLE IF NOT EXISTS properties (
   city         VARCHAR(100),
   state        VARCHAR(100),
   zip          VARCHAR(20),
-  bedrooms     TINYINT UNSIGNED DEFAULT 0,
-  bathrooms    TINYINT UNSIGNED DEFAULT 0,
-  area         INT UNSIGNED DEFAULT 0,        -- sqft
-  year_built   YEAR,
-  parking      TINYINT(1) DEFAULT 0,
-  furnished    TINYINT(1) DEFAULT 0,
-  featured     TINYINT(1) DEFAULT 0,
-  status       ENUM('available','sold','pending') DEFAULT 'available',
-  image        VARCHAR(255) DEFAULT NULL,
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+  bedrooms     TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  bathrooms    TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  area         INT UNSIGNED NOT NULL DEFAULT 0,          -- sqft
+  year_built   SMALLINT UNSIGNED NULL,
+  parking      TINYINT(1) NOT NULL DEFAULT 0,
+  furnished    TINYINT(1) NOT NULL DEFAULT 0,
+  featured     TINYINT(1) NOT NULL DEFAULT 0,
+  status       ENUM('available','pending','sold') NOT NULL DEFAULT 'available',
+  image        VARCHAR(255) NULL,
+  views        INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_prop_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT chk_prop_price CHECK (price > 0),
+  CONSTRAINT chk_prop_year  CHECK (year_built IS NULL OR year_built BETWEEN 1800 AND 2100),
+  KEY idx_prop_status_created (status, created_at),
+  KEY idx_prop_type  (type),
+  KEY idx_prop_city  (city),
+  KEY idx_prop_price (price),
+  FULLTEXT KEY ft_prop_search (title, city, address, description)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 3. HOTELS  (for the Invest page)
--- -------------------------------------------------------
+-- 3. HOTELS (fractional investment) --------------------------
 CREATE TABLE IF NOT EXISTS hotels (
   id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name            VARCHAR(200) NOT NULL,
   location        VARCHAR(200),
   description     TEXT,
-  price_per_share DECIMAL(10,2) NOT NULL,
-  expected_roi    DECIMAL(5,2)  NOT NULL,
+  price_per_share DECIMAL(12,2) NOT NULL,
+  expected_roi    DECIMAL(5,2)  NOT NULL,                -- % per year
   total_shares    INT UNSIGNED  NOT NULL,
-  sold_shares     INT UNSIGNED  DEFAULT 0,
-  image           VARCHAR(255)  DEFAULT NULL,
-  amenities       TEXT,
-  status          ENUM('available','closed')   DEFAULT 'available',
-  created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+  sold_shares     INT UNSIGNED  NOT NULL DEFAULT 0,
+  image           VARCHAR(255)  NULL,
+  amenities       JSON NULL,
+  status          ENUM('available','closed') NOT NULL DEFAULT 'available',
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT chk_hotel_price  CHECK (price_per_share > 0),
+  CONSTRAINT chk_hotel_roi    CHECK (expected_roi BETWEEN 0 AND 100),
+  CONSTRAINT chk_hotel_shares CHECK (sold_shares <= total_shares),
+  KEY idx_hotel_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 4. INVESTMENTS
--- -------------------------------------------------------
+-- 4. INVESTMENTS ---------------------------------------------
 CREATE TABLE IF NOT EXISTS investments (
-  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id        INT UNSIGNED NOT NULL,
-  hotel_id       INT UNSIGNED NOT NULL,
-  shares         INT UNSIGNED NOT NULL,
-  total_amount   DECIMAL(15,2) NOT NULL,
-  payment_method VARCHAR(60),
-  created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE CASCADE,
-  FOREIGN KEY (hotel_id) REFERENCES hotels(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+  id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id         INT UNSIGNED NOT NULL,
+  hotel_id        INT UNSIGNED NOT NULL,
+  shares          INT UNSIGNED NOT NULL,
+  price_per_share DECIMAL(12,2) NOT NULL,                -- locked at purchase time
+  total_amount    DECIMAL(15,2) NOT NULL,
+  payment_method  VARCHAR(40) NOT NULL,
+  payment_status  ENUM('pending','paid','failed','refunded') NOT NULL DEFAULT 'pending',
+  reference       CHAR(16) NOT NULL,
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_inv_user  FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE CASCADE,
+  CONSTRAINT fk_inv_hotel FOREIGN KEY (hotel_id) REFERENCES hotels(id) ON DELETE RESTRICT,
+  CONSTRAINT chk_inv_shares CHECK (shares > 0),
+  UNIQUE KEY uq_inv_reference (reference),
+  KEY idx_inv_user (user_id, created_at),
+  KEY idx_inv_hotel (hotel_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 5. DEVELOPMENT REQUESTS
--- -------------------------------------------------------
+-- 5. DEVELOPMENT REQUESTS ------------------------------------
 CREATE TABLE IF NOT EXISTS development_requests (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id     INT UNSIGNED NOT NULL,
@@ -102,175 +111,95 @@ CREATE TABLE IF NOT EXISTS development_requests (
   city        VARCHAR(100),
   state       VARCHAR(100),
   land_area   INT UNSIGNED,
-  status      ENUM('pending','reviewing','approved','rejected') DEFAULT 'pending',
-  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+  status      ENUM('pending','reviewing','approved','rejected') NOT NULL DEFAULT 'pending',
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_dev_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  KEY idx_dev_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 6. WISHLIST
--- -------------------------------------------------------
+-- 6. WISHLIST ------------------------------------------------
 CREATE TABLE IF NOT EXISTS wishlist (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id     INT UNSIGNED NOT NULL,
   property_id INT UNSIGNED NOT NULL,
-  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_user_prop (user_id, property_id),
-  FOREIGN KEY (user_id)     REFERENCES users(id)       ON DELETE CASCADE,
-  FOREIGN KEY (property_id) REFERENCES properties(id)  ON DELETE CASCADE
-) ENGINE=InnoDB;
+  CONSTRAINT fk_wish_user FOREIGN KEY (user_id)     REFERENCES users(id)      ON DELETE CASCADE,
+  CONSTRAINT fk_wish_prop FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 7. ADMIN USERS
--- -------------------------------------------------------
+-- 7. INQUIRIES (contact-the-seller form) ---------------------
+CREATE TABLE IF NOT EXISTS inquiries (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  property_id INT UNSIGNED NOT NULL,
+  user_id     INT UNSIGNED NULL,
+  name        VARCHAR(120) NOT NULL,
+  email       VARCHAR(180) NOT NULL,
+  phone       VARCHAR(20)  NULL,
+  message     TEXT NOT NULL,
+  status      ENUM('new','contacted','closed') NOT NULL DEFAULT 'new',
+  ip          VARCHAR(45) NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_inq_prop FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
+  CONSTRAINT fk_inq_user FOREIGN KEY (user_id)     REFERENCES users(id)      ON DELETE SET NULL,
+  KEY idx_inq_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. ADMIN USERS ---------------------------------------------
 CREATE TABLE IF NOT EXISTS admin_users (
-  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  name       VARCHAR(120) NOT NULL,
-  email      VARCHAR(180) NOT NULL UNIQUE,
-  password   VARCHAR(255) NOT NULL,
-  role       ENUM('superadmin','admin') DEFAULT 'admin',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name          VARCHAR(120) NOT NULL,
+  email         VARCHAR(180) NOT NULL,
+  password      VARCHAR(255) NOT NULL,
+  role          ENUM('superadmin','admin') NOT NULL DEFAULT 'admin',
+  last_login_at DATETIME NULL,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_admin_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 8. HOTEL BOOKINGS
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS hotel_bookings (
-  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  hotel_id     INT UNSIGNED NOT NULL,
-  user_id      INT UNSIGNED DEFAULT NULL,
-  guest_name   VARCHAR(120) NOT NULL,
-  guest_email  VARCHAR(180) NOT NULL,
-  guest_phone  VARCHAR(30)  DEFAULT NULL,
-  check_in     DATE         DEFAULT NULL,
-  check_out    DATE         DEFAULT NULL,
-  guests       TINYINT UNSIGNED DEFAULT 1,
-  notes        TEXT         DEFAULT NULL,
-  status       ENUM('pending','confirmed','cancelled','completed') DEFAULT 'pending',
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (hotel_id) REFERENCES hotels(id) ON DELETE CASCADE,
-  FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE SET NULL
-) ENGINE=InnoDB;
+-- 9. LOGIN ATTEMPTS (brute-force protection) -----------------
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  scope        ENUM('user','admin') NOT NULL,
+  email        VARCHAR(180) NOT NULL,
+  ip           VARCHAR(45)  NOT NULL,
+  attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_attempts_lookup (scope, email, ip, attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -------------------------------------------------------
--- 9. NOTIFICATIONS
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS notifications (
-  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id    INT UNSIGNED NOT NULL,
-  type       VARCHAR(60)  NOT NULL,
-  title      VARCHAR(200) NOT NULL,
-  message    TEXT         NOT NULL,
-  link       VARCHAR(255) DEFAULT NULL,
-  is_read    TINYINT(1)   DEFAULT 0,
-  created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+-- 10. ADMIN AUDIT LOG ----------------------------------------
+CREATE TABLE IF NOT EXISTS audit_log (
+  id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  admin_id   INT UNSIGNED NULL,
+  action     VARCHAR(60)  NOT NULL,
+  target     VARCHAR(120) NULL,
+  ip         VARCHAR(45)  NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_audit_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
---  SEED DATA
--- ============================================================
+-- 11. DEVELOPMENT DOCUMENTS (land papers, surveys, plans) ----
+CREATE TABLE IF NOT EXISTS dev_documents (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  request_id    INT UNSIGNED NOT NULL,
+  original_name VARCHAR(200) NOT NULL,
+  stored_name   VARCHAR(80)  NOT NULL,
+  mime          VARCHAR(60)  NOT NULL,
+  size_bytes    INT UNSIGNED NOT NULL,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_doc_req FOREIGN KEY (request_id) REFERENCES development_requests(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_doc_stored (stored_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Demo user  (password: demo1234)  – NID added, email pre-verified
-INSERT IGNORE INTO users (first_name, last_name, email, password, nid_number, email_verified) VALUES
-('Demo', 'User', 'demo@realestate.com',
- '$2y$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhu',
- '1234567890', 1);
-
--- Properties (owned by user 1)
-INSERT IGNORE INTO properties
-  (user_id, title, description, type, price, address, city, state, zip,
-   bedrooms, bathrooms, area, year_built, parking, furnished, status, image)
-VALUES
-(1,'Luxury Villa with Ocean View',
- 'Stunning beachfront villa with panoramic ocean views, private pool, and modern interiors.',
- 'villa', 13750000.00,
- 'House 12, Road 5, Gulshan 2','Dhaka','Dhaka Division','1212',5,4,4500,2019,1,1,'available',
- '/realestate/assets/images/v1.jpg'),
-
-(1,'Modern Downtown Apartment',
- 'Sleek apartment in the heart of downtown with floor-to-ceiling windows.',
- 'apartment', 4950000.00,
- 'Flat 4B, Bashundhara R/A','Dhaka','Dhaka Division','1229',2,2,1200,2021,1,1,'available',
- '/realestate/assets/images/a1.jpg'),
-
-(1,'Spacious Family Home',
- 'Beautiful family home in a quiet neighborhood with large backyard and open plan living.',
- 'house', 7425000.00,
- 'Plot 22, Nasirabad Housing Society','Chattogram','Chattogram Division','4210',4,3,2800,2015,1,0,'available',
- '/realestate/assets/images/h1.jpg'),
-
-(1,'Prime Commercial Space',
- 'High-visibility commercial space ideal for retail, restaurant, or office use.',
- 'commercial', 9790000.00,
- 'Agrabad Commercial Area, Block B','Chattogram','Chattogram Division','4100',0,2,3200,2010,1,0,'available',
- '/realestate/assets/images/c1.jpg'),
-
-(1,'Development Land – 10 Acres',
- 'Flat, cleared land ready for residential or commercial development in a growing suburb.',
- 'land', 5720000.00,
- 'Keraniganj Land Zone, Plot 7','Dhaka','Dhaka Division','1310',0,0,435600,NULL,0,0,'available',
- '/realestate/assets/images/l1.jpg'),
-
-(1,'Cozy Studio Apartment',
- 'Charming studio in trendy neighborhood, walking distance to cafes and transit.',
- 'apartment', 2035000.00,
- 'Flat 2A, Mirpur 10 Circle','Dhaka','Dhaka Division','1216',0,1,450,2018,0,1,'available',
- '/realestate/assets/images/a2.jpg');
-
--- Hotels
-INSERT IGNORE INTO hotels
-  (name, location, description, price_per_share, expected_roi,
-   total_shares, sold_shares, image, amenities)
-VALUES
-('Grand Paradise Resort & Spa', 'Cox\'s Bazar, Bangladesh',
- 'Luxury beachfront resort on Cox\'s Bazar sea beach with 200 rooms, 3 restaurants, full-service spa, and conference facilities.',
- 55000.00, 12.50, 10000, 6500,
- '/realestate/assets/images/hotel1.jpg',
- '["Beach Access","Spa","Pool","Conference","Restaurant"]'),
-
-('Urban Boutique Hotel', 'Dhaka, Bangladesh',
- 'Modern boutique hotel in Gulshan, Dhaka with 80 uniquely designed rooms and rooftop restaurant.',
- 82500.00, 15.00, 5000, 3800,
- '/realestate/assets/images/hotel2.jpg',
- '["Rooftop Bar","Restaurant","Fitness Center","Concierge"]'),
-
-('Mountain Lodge Resort', 'Sylhet, Bangladesh',
- 'Scenic hill resort in Sylhet with tea garden views, 150 rooms, and outdoor adventure activities.',
- 66000.00, 10.80, 8000, 7500,
- '/realestate/assets/images/hotel3.jpg',
- '["Ski Access","Spa","Restaurant","Adventure Tours"]'),
-
-('Seaside Convention Hotel', 'Chittagong, Bangladesh',
- 'Large convention hotel with 350 rooms, ballroom, and meeting facilities near Shah Amanat Airport.',
- 44000.00, 11.20, 15000, 7000,
- '/realestate/assets/images/hotel4.jpg',
- '["Convention Center","Pool","Multiple Restaurants","Business Center"]');
-
--- Default admin account (password: admin123)
-INSERT IGNORE INTO admin_users (name, email, password, role) VALUES
-('Super Admin', 'admin@realestate.com',
- '$2y$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhu',
- 'superadmin');
-
--- -------------------------------------------------------
--- 10. APPOINTMENTS (property booking + payment)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS appointments (
-  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id          INT UNSIGNED NOT NULL,
-  property_id      INT UNSIGNED NOT NULL,
-  amount           DECIMAL(15,2) NOT NULL,
-  payment_method   VARCHAR(60)   DEFAULT 'sslcommerz',
-  tran_id          VARCHAR(100)  NOT NULL UNIQUE,
-  val_id           VARCHAR(100)  DEFAULT NULL,
-  status           ENUM('pending','completed','failed','cancelled') DEFAULT 'pending',
-  visitor_name     VARCHAR(120)  NOT NULL,
-  visitor_phone    VARCHAR(30)   NOT NULL,
-  visit_date       DATE          DEFAULT NULL,
-  notes            TEXT          DEFAULT NULL,
-  invoice_no       VARCHAR(30)   NOT NULL UNIQUE,
-  created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id)     REFERENCES users(id)       ON DELETE CASCADE,
-  FOREIGN KEY (property_id) REFERENCES properties(id)  ON DELETE CASCADE
-) ENGINE=InnoDB;
+-- 12. DEVELOPMENT INTERESTS ("Express interest" on a project) --
+CREATE TABLE IF NOT EXISTS dev_interests (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  request_id  INT UNSIGNED NOT NULL,
+  user_id     INT UNSIGNED NOT NULL,
+  message     VARCHAR(500) NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_int_req  FOREIGN KEY (request_id) REFERENCES development_requests(id) ON DELETE CASCADE,
+  CONSTRAINT fk_int_user FOREIGN KEY (user_id)    REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_int_user_req (request_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

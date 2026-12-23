@@ -1,0 +1,6 @@
+# Block access to secrets, SQL dumps, includes and docs
+<FilesMatch "^(\.env.*|.*\.sql|install\.lock|README\.md|composer\.(json|lock))$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 403 ^.*/(includes|migrations|storage)/
+Options -Indexes

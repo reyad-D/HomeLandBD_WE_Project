@@ -2,430 +2,288 @@
 require 'config.php';
 requireLogin();
 
-$errors  = [];
-$success = false;
+$uid    = (int)$_SESSION['user_id'];
+$errors = [];
+$which  = '';
 
-// ---- Handle profile update ----
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action    = $_POST['action'] ?? '';
+    require_csrf();
+    $action = $_POST['action'] ?? '';
 
-    // ---- Update Profile ----
     if ($action === 'update_profile') {
-        $firstName = trim($_POST['first_name'] ?? '');
-        $lastName  = trim($_POST['last_name']  ?? '');
-        $email     = trim($_POST['email']      ?? '');
-
-        if (!$firstName || !$lastName) $errors[] = 'First and last name are required.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Please enter a valid email.';
-
-        if (empty($errors)) {
-            // Check email uniqueness (excluding current user)
-            $chk = db()->prepare("SELECT id FROM users WHERE email=? AND id!=?");
-            $chk->execute([$email, $_SESSION['user_id']]);
-            if ($chk->fetch()) {
-                $errors[] = 'That email is already used by another account.';
-            } else {
-                db()->prepare("UPDATE users SET first_name=?, last_name=?, email=? WHERE id=?")
-                   ->execute([$firstName, $lastName, $email, $_SESSION['user_id']]);
-                flash('success', 'Profile updated successfully! ✅');
-                redirect('profile.php');
-            }
+        $which = 'profile';
+        $first = trim($_POST['first_name'] ?? '');
+        $last  = trim($_POST['last_name'] ?? '');
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $phone = preg_replace('/[^\d+]/', '', $_POST['phone'] ?? '');
+        if ($first === '' || $last === '')                                   $errors[] = 'First and last name are required.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL))                      $errors[] = 'Enter a valid email.';
+        if ($phone && !preg_match('/^(\+?880|0)1[3-9]\d{8}$/', $phone))     $errors[] = 'Enter a valid Bangladeshi mobile number.';
+        if (!$errors) {
+            $chk = db()->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ?');
+            $chk->execute([$email, $uid]);
+            if ($chk->fetch()) $errors[] = 'That email belongs to another account.';
         }
-    }
-
-    // ---- Upload Profile Picture ----
-    if ($action === 'upload_picture') {
-        if (isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
-            $file     = $_FILES['profile_picture'];
-            $allowed  = ['image/jpeg','image/jpg','image/png','image/gif','image/webp'];
-            $maxSize  = 2 * 1024 * 1024; // 2MB
-
-            if (!in_array($file['type'], $allowed)) {
-                $errors[] = 'Only JPG, PNG, GIF or WEBP images are allowed.';
-            } elseif ($file['size'] > $maxSize) {
-                $errors[] = 'Image must be smaller than 2MB.';
-            } else {
-                // Delete old picture if exists
-                $old = db()->prepare("SELECT profile_picture FROM users WHERE id=?");
-                $old->execute([$_SESSION['user_id']]); $old = $old->fetchColumn();
-                if ($old && file_exists(UPLOAD_DIR . $old)) unlink(UPLOAD_DIR . $old);
-
-                // Save new picture
-                $ext      = pathinfo($file['name'], PATHINFO_EXTENSION);
-                $filename = 'avatar_' . $_SESSION['user_id'] . '_' . time() . '.' . strtolower($ext);
-                $dest     = UPLOAD_DIR . $filename;
-
-                if (move_uploaded_file($file['tmp_name'], $dest)) {
-                    db()->prepare("UPDATE users SET profile_picture=? WHERE id=?")
-                        ->execute([$filename, $_SESSION['user_id']]);
-                    $_SESSION['user_name'] = $_SESSION['user_name']; // keep session
-                    flash('success', 'Profile picture updated! 📸');
-                    redirect('profile.php');
-                } else {
-                    $errors[] = 'Failed to save image. Please try again.';
-                }
-            }
-        } else {
-            $errors[] = 'Please select an image to upload.';
-        }
-    }
-
-    // ---- Remove Profile Picture ----
-    if ($action === 'remove_picture') {
-        $old = db()->prepare("SELECT profile_picture FROM users WHERE id=?");
-        $old->execute([$_SESSION['user_id']]); $old = $old->fetchColumn();
-        if ($old && file_exists(UPLOAD_DIR . $old)) unlink(UPLOAD_DIR . $old);
-        db()->prepare("UPDATE users SET profile_picture=NULL WHERE id=?")->execute([$_SESSION['user_id']]);
-        flash('success', 'Profile picture removed.');
-        redirect('profile.php');
-    }
-
-    // ---- Change Password ----
-    if ($action === 'change_password') {
-        $currentPw = $_POST['current_password'] ?? '';
-        $newPw     = $_POST['new_password']     ?? '';
-        $newPw2    = $_POST['new_password2']    ?? '';
-
-        // Verify current password
-        $stmt = db()->prepare("SELECT password FROM users WHERE id=?");
-        $stmt->execute([$_SESSION['user_id']]);
-        $row = $stmt->fetch();
-
-        if (!password_verify($currentPw, $row['password'])) {
-            $errors[] = 'Current password is incorrect.';
-        } elseif (strlen($newPw) < 6) {
-            $errors[] = 'New password must be at least 6 characters.';
-        } elseif ($newPw !== $newPw2) {
-            $errors[] = 'New passwords do not match.';
-        } else {
-            db()->prepare("UPDATE users SET password=? WHERE id=?")
-               ->execute([password_hash($newPw, PASSWORD_DEFAULT), $_SESSION['user_id']]);
-            flash('success', 'Password changed successfully! 🔒');
+        if (!$errors) {
+            db()->prepare('UPDATE users SET first_name=?, last_name=?, email=?, phone=? WHERE id=?')->execute([$first, $last, $email, $phone ?: null, $uid]);
+            $_SESSION['user_name'] = $first;
+            flash('success', 'Profile updated.');
             redirect('profile.php');
         }
     }
+
+    if ($action === 'change_password') {
+        $which = 'password';
+        $cur = (string)($_POST['current_password'] ?? '');
+        $new = (string)($_POST['new_password'] ?? '');
+        $s = db()->prepare('SELECT password FROM users WHERE id = ?');
+        $s->execute([$uid]);
+        if (!password_verify($cur, (string)$s->fetchColumn()))  $errors[] = 'Current password is incorrect.';
+        elseif ($p = password_problem($new))                     $errors[] = $p;
+        elseif ($new !== ($_POST['new_password2'] ?? ''))        $errors[] = 'New passwords do not match.';
+        elseif ($new === $cur)                                   $errors[] = 'Choose a password you haven\'t used here.';
+        if (!$errors) {
+            db()->prepare('UPDATE users SET password=? WHERE id=?')->execute([hash_password($new), $uid]);
+            session_regenerate_id(true);
+            flash('success', 'Password changed.');
+            redirect('profile.php');
+        }
+    }
+
+    if ($action === 'avatar') {
+        $which = 'avatar';
+        [$path, $err] = save_uploaded_image('avatar', 'avatar', 4);
+        if ($err) $errors[] = $err;
+        elseif (!$path) $errors[] = 'Choose a photo first.';
+        else {
+            $o = db()->prepare('SELECT avatar FROM users WHERE id = ?');
+            $o->execute([$uid]);
+            delete_uploaded_image($o->fetchColumn() ?: null);
+            db()->prepare('UPDATE users SET avatar = ? WHERE id = ?')->execute([$path, $uid]);
+            flash('success', 'Profile photo updated.');
+            redirect('profile.php#details');
+        }
+    }
+
+    if ($action === 'remove_avatar') {
+        $o = db()->prepare('SELECT avatar FROM users WHERE id = ?');
+        $o->execute([$uid]);
+        delete_uploaded_image($o->fetchColumn() ?: null);
+        db()->prepare('UPDATE users SET avatar = NULL WHERE id = ?')->execute([$uid]);
+        flash('success', 'Profile photo removed.');
+        redirect('profile.php#details');
+    }
+
+    if ($action === 'set_nid') {
+        $which = 'nid';
+        $nid = nid_normalise((string)($_POST['nid'] ?? ''));
+        $o = db()->prepare('SELECT nid_hash FROM users WHERE id = ?');
+        $o->execute([$uid]);
+        if ($o->fetchColumn())   $errors[] = 'Your NID is already saved and can\'t be changed. Contact support if it is wrong.';
+        elseif (!nid_valid($nid)) $errors[] = 'NID should be 10, 13 or 17 digits.';
+        else {
+            $t = db()->prepare('SELECT 1 FROM users WHERE nid_hash = ?');
+            $t->execute([nid_hash($nid)]);
+            if ($t->fetch()) $errors[] = 'That NID is already linked to another account.';
+        }
+        if (!$errors) {
+            db()->prepare('UPDATE users SET nid_enc = ?, nid_hash = ? WHERE id = ? AND nid_hash IS NULL')->execute([encrypt_secret($nid), nid_hash($nid), $uid]);
+            flash('success', 'NID saved.');
+            redirect('profile.php#details');
+        }
+    }
+
+    if ($action === 'inquiry_status') {
+        // Only the owner of the property may change the status of its enquiries
+        $st = in_array($_POST['status'] ?? '', ['new','contacted','closed'], true) ? $_POST['status'] : 'new';
+        db()->prepare('UPDATE inquiries i JOIN properties p ON p.id = i.property_id SET i.status = ? WHERE i.id = ? AND p.user_id = ?')
+            ->execute([$st, (int)($_POST['id'] ?? 0), $uid]);
+        redirect('profile.php#enquiries');
+    }
 }
 
-// ---- Fetch full user data into $profile (avoids conflict with header.php $user) ----
-$stmt = db()->prepare("SELECT * FROM users WHERE id=?"); // includes profile_picture
-$stmt->execute([$_SESSION['user_id']]);
-$profile = $stmt->fetch();
-if (!$profile) redirect('auth.php');
+$s = db()->prepare('SELECT * FROM users WHERE id = ?');
+$s->execute([$uid]);
+$profile = $s->fetch();
 
-// ---- User stats ----
-$myPropsCount  = db()->prepare("SELECT COUNT(*) FROM properties WHERE user_id=?");
-$myPropsCount->execute([$_SESSION['user_id']]); $myPropsCount = $myPropsCount->fetchColumn();
+$counts = db()->prepare("
+    SELECT
+      (SELECT COUNT(*) FROM properties WHERE user_id = ?) AS listings,
+      (SELECT COUNT(*) FROM wishlist WHERE user_id = ?) AS saved,
+      (SELECT COALESCE(SUM(total_amount),0) FROM investments WHERE user_id = ? AND payment_status <> 'failed') AS invested,
+      (SELECT COUNT(*) FROM inquiries i JOIN properties p ON p.id = i.property_id WHERE p.user_id = ? AND i.status = 'new') AS new_inq
+");
+$counts->execute([$uid, $uid, $uid, $uid]);
+$c = $counts->fetch();
 
-$myInvestCount = db()->prepare("SELECT COUNT(*), COALESCE(SUM(total_amount),0) FROM investments WHERE user_id=?");
-$myInvestCount->execute([$_SESSION['user_id']]); [$myInvestCount, $myInvestTotal] = $myInvestCount->fetch(PDO::FETCH_NUM);
+$inv = db()->prepare('SELECT i.*, h.name, h.expected_roi FROM investments i JOIN hotels h ON h.id = i.hotel_id WHERE i.user_id = ? ORDER BY i.created_at DESC');
+$inv->execute([$uid]);
+$investments = $inv->fetchAll();
 
-$myWishCount   = db()->prepare("SELECT COUNT(*) FROM wishlist WHERE user_id=?");
-$myWishCount->execute([$_SESSION['user_id']]); $myWishCount = $myWishCount->fetchColumn();
+$inq = db()->prepare('SELECT i.*, p.title FROM inquiries i JOIN properties p ON p.id = i.property_id WHERE p.user_id = ? ORDER BY i.created_at DESC LIMIT 30');
+$inq->execute([$uid]);
+$enquiries = $inq->fetchAll();
 
-$myDevCount    = db()->prepare("SELECT COUNT(*) FROM development_requests WHERE user_id=?");
-$myDevCount->execute([$_SESSION['user_id']]); $myDevCount = $myDevCount->fetchColumn();
+$ml = db()->prepare('SELECT p.id, p.title, p.price, p.status, p.views, p.image, p.type, (SELECT COUNT(*) FROM inquiries i WHERE i.property_id = p.id) AS enq FROM properties p WHERE p.user_id = ? ORDER BY p.created_at DESC');
+$ml->execute([$uid]);
+$myListings = $ml->fetchAll();
 
-// ---- Recent activity ----
-$recentProps = db()->prepare("SELECT * FROM properties WHERE user_id=? ORDER BY created_at DESC LIMIT 3");
-$recentProps->execute([$_SESSION['user_id']]); $recentProps = $recentProps->fetchAll();
+$pv = fn($k) => e((string)($which === 'profile' ? ($_POST[$k] ?? '') : ($profile[$k] ?? '')));
 
-$recentInvest = db()->prepare(
-    "SELECT i.*, h.name AS hotel_name, h.expected_roi
-     FROM investments i JOIN hotels h ON h.id=i.hotel_id
-     WHERE i.user_id=? ORDER BY i.created_at DESC LIMIT 3"
-);
-$recentInvest->execute([$_SESSION['user_id']]); $recentInvest = $recentInvest->fetchAll();
-
-$pageTitle  = 'My Profile';
-$activePage = '';
+$pageTitle = 'My profile';
 require 'includes/header.php';
-// Restore full profile data (header.php overwrites $user with limited fields)
-$profile = $profile ?? [];
 ?>
 
-<div class="page-header">
-  <button class="back-btn" onclick="history.back()">←</button>
-  <div>
-    <div class="page-title">My Profile</div>
-    <div class="page-sub">Manage your account and view activity</div>
+<section class="page-head">
+  <div class="wrap">
+    <div class="profile-hero">
+      <span class="avatar<?= $profile['avatar'] ? ' has-photo' : '' ?>"><?php if ($profile['avatar']): ?><img src="<?= e(url($profile['avatar'])) ?>" alt=""><?php else: ?><?= e(initials($profile)) ?><?php endif; ?></span>
+      <div>
+        <h1 style="font-size:clamp(2rem,4vw,3rem)"><?= e($profile['first_name'] . ' ' . $profile['last_name']) ?></h1>
+        <p class="muted" style="margin-top:6px"><?= e($profile['email']) ?> <?= $profile['email_verified_at'] ? '<span class="badge badge-ok">verified</span>' : '<span class="badge">not verified</span>' ?> · member since <?= date('F Y', strtotime($profile['created_at'])) ?></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="stat-row">
+    <a class="stat" href="<?= url('sell.php') ?>"><div class="k">Listings</div><div class="v num"><?= (int)$c['listings'] ?></div></a>
+    <a class="stat" href="<?= url('wishlist.php') ?>"><div class="k">Saved</div><div class="v num"><?= (int)$c['saved'] ?></div></a>
+    <a class="stat" href="#investments"><div class="k">Invested</div><div class="v num"><?= shortPrice((float)$c['invested']) ?></div></a>
+    <a class="stat" href="#enquiries"><div class="k">New enquiries</div><div class="v num"><?= (int)$c['new_inq'] ?></div></a>
+  </div>
+
+  <div class="acct">
+  <aside class="acct-nav" aria-label="Account sections">
+    <a href="#investments" class="on"><?= icon('trend', 17) ?> Investments</a>
+    <a href="#enquiries"><?= icon('message', 17) ?> Enquiries<?php if ((int)$c['new_inq']): ?><span class="acct-badge"><?= (int)$c['new_inq'] ?></span><?php endif; ?></a>
+    <a href="#listings"><?= icon('home', 17) ?> My listings</a>
+    <a href="<?= url('payments.php') ?>"><?= icon('wallet', 17) ?> Visits &amp; payments</a>
+    <a href="<?= url('notifications.php') ?>"><?= icon('bell', 17) ?> Notifications<?php if ($nUnread = unread_notifications($uid)): ?><span class="acct-badge"><?= $nUnread ?></span><?php endif; ?></a>
+    <a href="#details"><?= icon('user', 17) ?> Personal details</a>
+    <a href="#security"><?= icon('lock', 17) ?> Password &amp; security</a>
+    <a href="#danger" class="danger-link"><?= icon('trash', 17) ?> Delete account</a>
+  </aside>
+  <div class="grid acct-main" style="gap:28px">
+    <div class="panel" id="investments">
+      <div class="row between" style="margin-bottom:18px"><h3>My investments</h3><a href="<?= url('invest.php') ?>" class="text-link small">Browse hotels <?= icon('arrow-r', 14) ?></a></div>
+      <?php if (!$investments): ?><p class="muted">No investments yet.</p><?php else: ?>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Hotel</th><th>Shares</th><th>Amount</th><th>Expected / yr</th><th>Reference</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody><?php foreach ($investments as $i): ?>
+            <tr><td><a href="<?= url('hotel-detail.php?id=' . (int)$i['hotel_id']) ?>"><strong><?= e($i['name']) ?></strong></a></td>
+              <td class="num"><?= number_format((int)$i['shares']) ?></td>
+              <td class="num"><?= formatPrice((float)$i['total_amount']) ?></td>
+              <td class="num"><?= formatPrice($i['total_amount'] * $i['expected_roi'] / 100) ?></td>
+              <td class="num small"><?= e($i['reference']) ?></td>
+              <td><?= status_badge($i['payment_status']) ?></td>
+              <td class="muted small"><?= date('j M Y', strtotime($i['created_at'])) ?></td></tr>
+          <?php endforeach; ?></tbody>
+        </table></div>
+      <?php endif; ?>
+    </div>
+
+    <div class="panel" id="enquiries">
+      <h3 style="margin-bottom:18px">Enquiries on my listings</h3>
+      <?php if (!$enquiries): ?><p class="muted">When buyers message you about a listing, it shows up here.</p><?php else: ?>
+        <div class="list-rows">
+          <?php foreach ($enquiries as $q): ?>
+            <div style="padding:18px 0;display:grid;grid-template-columns:1fr auto;gap:16px">
+              <div>
+                <div class="row" style="gap:10px;flex-wrap:wrap"><strong><?= e($q['name']) ?></strong><?= status_badge($q['status']) ?><span class="small muted">about <a class="text-link" style="border:0" href="<?= url('property-detail.php?id=' . (int)$q['property_id']) ?>"><?= e(mb_strimwidth($q['title'], 0, 40, '…')) ?></a> · <?= date('j M, g:i a', strtotime($q['created_at'])) ?></span></div>
+                <p style="margin-top:8px"><?= nl2br(e($q['message'])) ?></p>
+                <p class="small" style="margin-top:8px"><a class="text-link" href="mailto:<?= e($q['email']) ?>"><?= icon('mail', 14) ?> <?= e($q['email']) ?></a><?php if ($q['phone']): ?> &nbsp; <a class="text-link" href="tel:<?= e($q['phone']) ?>"><?= icon('phone', 14) ?> <?= e($q['phone']) ?></a><?php endif; ?></p>
+              </div>
+              <form method="post" class="row" style="align-self:start"><?= csrf_field() ?><input type="hidden" name="action" value="inquiry_status"><input type="hidden" name="id" value="<?= (int)$q['id'] ?>">
+                <select name="status" class="select" style="height:38px;width:auto" data-autosubmit aria-label="Enquiry status">
+                  <?php foreach (['new','contacted','closed'] as $st): ?><option value="<?= $st ?>" <?= $q['status'] === $st ? 'selected' : '' ?>><?= ucfirst($st) ?></option><?php endforeach; ?>
+                </select></form>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <div class="panel" id="listings">
+      <div class="row between" style="margin-bottom:18px"><h3>My listings</h3><a href="<?= url('sell.php') ?>" class="btn btn-primary btn-sm"><?= icon('plus', 15) ?> New listing</a></div>
+      <?php if (!$myListings): ?><p class="muted">You haven't listed anything yet.</p><?php else: ?>
+        <div class="mini-grid">
+          <?php foreach ($myListings as $l): ?>
+            <a class="mini-card tilt" href="<?= url('property-detail.php?id=' . (int)$l['id']) ?>">
+              <div class="p-media"><img src="<?= e(imageFor($l)) ?>" alt="" loading="lazy"><span class="p-tag<?= $l['status'] === 'available' ? '' : ' sold' ?>"><?= e($l['status']) ?></span></div>
+              <div class="mini-body"><div class="mini-title"><?= e(mb_strimwidth($l['title'], 0, 46, '…')) ?></div>
+                <div class="small muted num"><?= shortPrice((float)$l['price']) ?> · <?= (int)$l['views'] ?> views · <?= (int)$l['enq'] ?> enquiries</div></div>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <div class="panel avatar-panel">
+      <span class="avatar avatar-lg<?= $profile['avatar'] ? ' has-photo' : '' ?>"><?php if ($profile['avatar']): ?><img src="<?= e(url($profile['avatar'])) ?>" alt="Your profile photo"><?php else: ?><?= e(initials($profile)) ?><?php endif; ?></span>
+      <div style="flex:1;min-width:220px">
+        <h3>Profile photo</h3>
+        <p class="muted small" style="margin-top:4px">JPG, PNG or WebP, up to 4 MB. We re-save it to strip hidden data like location.</p>
+        <?= $which === 'avatar' ? errors_box($errors) : '' ?>
+        <form method="post" enctype="multipart/form-data" class="row wrap-row" style="gap:10px;margin-top:12px" data-once>
+          <?= csrf_field() ?><input type="hidden" name="action" value="avatar">
+          <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required class="file-input" aria-label="Choose a photo">
+          <button class="btn btn-primary btn-sm" type="submit"><?= icon('camera', 15) ?> Upload</button>
+        </form>
+        <?php if ($profile['avatar']): ?><form method="post" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="remove_avatar"><button class="text-link small" style="background:none;border:0;padding:0;cursor:pointer">Remove photo</button></form><?php endif; ?>
+      </div>
+    </div>
+
+    <div class="grid g-2" style="gap:28px">
+      <form class="panel" id="details" method="post" data-once>
+        <?= csrf_field() ?><input type="hidden" name="action" value="update_profile">
+        <h3 style="margin-bottom:18px">Personal details</h3>
+        <?= $which === 'profile' ? errors_box($errors) : '' ?>
+        <div class="form-grid fg-2">
+          <div class="field"><label for="p-first">First name</label><input class="input" id="p-first" name="first_name" required value="<?= $pv('first_name') ?>"></div>
+          <div class="field"><label for="p-last">Last name</label><input class="input" id="p-last" name="last_name" required value="<?= $pv('last_name') ?>"></div>
+        </div>
+        <div class="field"><label for="p-email">Email</label><input class="input" type="email" id="p-email" name="email" required value="<?= $pv('email') ?>"></div>
+        <div class="field"><label for="p-phone">Mobile</label><input class="input" type="tel" id="p-phone" name="phone" value="<?= $pv('phone') ?>" placeholder="01XXXXXXXXX"></div>
+        <button class="btn btn-primary" type="submit">Save details</button>
+
+        <div class="sub-block">
+          <h4>National ID (NID)</h4>
+          <?php if ($profile['nid_enc']): ?>
+            <p class="small"><span class="num"><?= e(nid_mask($profile['nid_enc'])) ?></span> <span class="muted">· saved, encrypted, shown masked on invoices</span></p>
+          <?php else: ?>
+            <?= $which === 'nid' ? errors_box($errors) : '' ?>
+            <p class="small muted">Optional. Once saved it can't be changed.</p>
+            <div class="row" style="gap:8px;margin-top:8px"><input class="input" name="nid" form="nidForm" inputmode="numeric" maxlength="20" placeholder="10, 13 or 17 digits" aria-label="NID number" style="flex:1"><button class="btn btn-ghost" form="nidForm" type="submit">Save NID</button></div>
+          <?php endif; ?>
+        </div>
+      </form>
+      <form id="nidForm" method="post" hidden><?= csrf_field() ?><input type="hidden" name="action" value="set_nid"></form>
+
+      <form class="panel" id="security" method="post" data-once>
+        <?= csrf_field() ?><input type="hidden" name="action" value="change_password">
+        <div class="sec-line"><?= icon('shield', 18) ?><span>Last sign-in: <strong><?= $profile['last_login_at'] ? date('j M Y, g:i a', strtotime($profile['last_login_at'])) : 'now' ?></strong></span></div>
+        <h3 style="margin-bottom:18px">Password</h3>
+        <?= $which === 'password' ? errors_box($errors) : '' ?>
+        <div class="field"><label for="p-cur">Current password</label><div class="pw-wrap"><input class="input" type="password" id="p-cur" name="current_password" autocomplete="current-password" required><button type="button" class="pw-toggle" aria-label="Show password"><?= icon('eye', 18) ?></button></div></div>
+        <div class="field"><label for="p-new">New password</label><div class="pw-wrap"><input class="input" type="password" id="p-new" name="new_password" autocomplete="new-password" required minlength="8"><button type="button" class="pw-toggle" aria-label="Show password"><?= icon('eye', 18) ?></button></div><span class="hint">8+ characters with a letter and a number.</span></div>
+        <div class="field"><label for="p-new2">Confirm new password</label><input class="input" type="password" id="p-new2" name="new_password2" autocomplete="new-password" required></div>
+        <button class="btn btn-primary" type="submit">Update password</button>
+      </form>
+    </div>
+
+    <form class="panel" id="danger" method="post" action="<?= url('delete_account.php') ?>" data-confirm="This deletes your account, listings and saved properties. Continue?" style="border-color:#ebcdc5">
+      <?= csrf_field() ?>
+      <div class="row between wrap-row" style="gap:20px">
+        <div><h3>Delete account</h3><p class="muted small" style="margin-top:6px">Removes your profile, listings and saved properties for good.</p></div>
+        <div class="row wrap-row">
+          <input class="input" type="password" name="password" placeholder="Confirm with your password" required style="width:260px" autocomplete="current-password">
+          <button class="btn btn-danger" type="submit"><?= icon('trash', 16) ?> Delete</button>
+        </div>
+      </div>
+    </form>
   </div>
 </div>
-
-<main class="main-content">
-
-  <!-- STATS ROW -->
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;">
-    <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:16px;text-align:center;">
-      <div style="font-size:1.5rem;margin-bottom:4px;">🏠</div>
-      <div style="font-size:1.4rem;font-weight:800;color:var(--primary);"><?= $myPropsCount ?></div>
-      <div style="font-size:0.78rem;color:var(--gray-500);">Properties Listed</div>
-    </div>
-    <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:16px;text-align:center;">
-      <div style="font-size:1.5rem;margin-bottom:4px;">📈</div>
-      <div style="font-size:1.4rem;font-weight:800;color:var(--primary);"><?= $myInvestCount ?></div>
-      <div style="font-size:0.78rem;color:var(--gray-500);">Investments</div>
-    </div>
-    <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:16px;text-align:center;">
-      <div style="font-size:1.5rem;margin-bottom:4px;">❤</div>
-      <div style="font-size:1.4rem;font-weight:800;color:var(--primary);"><?= $myWishCount ?></div>
-      <div style="font-size:0.78rem;color:var(--gray-500);">Saved Properties</div>
-    </div>
-    <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:16px;text-align:center;">
-      <div style="font-size:1.5rem;margin-bottom:4px;">🏗</div>
-      <div style="font-size:1.4rem;font-weight:800;color:var(--primary);"><?= $myDevCount ?></div>
-      <div style="font-size:0.78rem;color:var(--gray-500);">Dev Requests</div>
-    </div>
-  </div>
-
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
-
-    <!-- LEFT COL -->
-    <div>
-
-      <!-- PROFILE PICTURE CARD -->
-      <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px;margin-bottom:20px;">
-        <h3 style="margin-bottom:4px;display:flex;align-items:center;gap:8px;">📸 Profile Picture</h3>
-        <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:20px;">Upload a photo to personalise your account</p>
-
-        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
-          <!-- Current avatar preview -->
-          <div id="avatarPreview" style="width:80px;height:80px;border-radius:50%;overflow:hidden;
-               background:var(--primary);display:flex;align-items:center;justify-content:center;
-               font-size:1.6rem;font-weight:800;color:white;flex-shrink:0;border:3px solid var(--gray-200);">
-            <?php if (!empty($profile['profile_picture'])): ?>
-              <img src="/realestate/uploads/<?= e($profile['profile_picture']) ?>"
-                   style="width:100%;height:100%;object-fit:cover;" alt="Profile" id="avatarImg" />
-            <?php else: ?>
-              <span id="avatarInitials"><?= strtoupper(substr($profile['first_name'],0,1).substr($profile['last_name'],0,1)) ?></span>
-            <?php endif; ?>
-          </div>
-
-          <div style="flex:1;min-width:200px;">
-            <form method="POST" action="profile.php" enctype="multipart/form-data">
-              <input type="hidden" name="action" value="upload_picture" />
-              <div style="margin-bottom:10px;">
-                <label class="form-label">Choose Image</label>
-                <input type="file" name="profile_picture" id="picInput" accept="image/*"
-                       class="form-input" style="padding:6px;"
-                       onchange="previewPic(this)" />
-                <div style="font-size:0.72rem;color:var(--gray-400);margin-top:4px;">JPG, PNG, GIF or WEBP · Max 2MB</div>
-              </div>
-              <button type="submit" class="btn btn-primary" style="margin-right:8px;">📤 Upload Photo</button>
-            </form>
-            <?php if (!empty($profile['profile_picture'])): ?>
-            <form method="POST" action="profile.php" style="display:inline;">
-              <input type="hidden" name="action" value="remove_picture" />
-              <button type="submit" class="btn btn-outline" style="border-color:var(--red);color:var(--red);font-size:0.82rem;"
-                      onclick="return confirm('Remove your profile picture?')">🗑 Remove</button>
-            </form>
-            <?php endif; ?>
-          </div>
-        </div>
-      </div>
-
-      <!-- PROFILE FORM -->
-      <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px;margin-bottom:20px;">
-        <h3 style="margin-bottom:4px;display:flex;align-items:center;gap:8px;">👤 Personal Information</h3>
-        <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:20px;">Update your name and email address</p>
-
-        <?php foreach ($errors as $err): ?>
-          <div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:14px;color:#dc2626;font-size:0.85rem;">⚠ <?= e($err) ?></div>
-        <?php endforeach; ?>
-
-        <form method="POST" action="profile.php">
-          <input type="hidden" name="action" value="update_profile"/>
-          <div class="form-row cols-2">
-            <div class="form-group">
-              <label class="form-label">First Name <span style="color:red">*</span></label>
-              <input type="text" name="first_name" class="form-input"
-                     value="<?= e($profile['first_name'] ?? '') ?>" required/>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Last Name <span style="color:red">*</span></label>
-              <input type="text" name="last_name" class="form-input"
-                     value="<?= e($profile['last_name'] ?? '') ?>" required/>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Email Address <span style="color:red">*</span></label>
-            <input type="email" name="email" class="form-input"
-                   value="<?= e($profile['email'] ?? '') ?>" required/>
-          </div>
-          <div class="form-group">
-            <label class="form-label">NID Number
-              <span style="font-size:0.72rem;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:20px;font-weight:600;margin-left:6px;">🔒 Cannot be changed</span>
-            </label>
-            <input type="text" class="form-input" readonly
-                   value="<?= e($profile['nid_number'] ?? 'Not provided') ?>"
-                   style="background:var(--gray-50);color:var(--gray-600);letter-spacing:0.04em;font-weight:600;"/>
-            <div style="font-size:0.75rem;color:var(--gray-400);margin-top:4px;">📋 Your National Identity number is stored securely and cannot be modified.</div>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Member Since</label>
-            <input type="text" class="form-input" readonly
-                   value="<?= isset($profile['created_at']) ? date('F j, Y', strtotime($profile['created_at'])) : 'N/A' ?>"
-                   style="background:var(--gray-50);color:var(--gray-500);"/>
-          </div>
-          <div class="form-group" style="margin-top:12px;margin-bottom:0;">
-            <label class="form-label">Email Verification</label>
-            <?php if (!empty($profile['email_verified'])): ?>
-              <div style="display:inline-flex;align-items:center;gap:6px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:8px 14px;font-size:0.85rem;color:#15803d;font-weight:600;">
-                ✅ Email Verified
-              </div>
-            <?php else: ?>
-              <div style="display:inline-flex;align-items:center;gap:6px;background:#fef2f2;border:1.5px solid #fecaca;border-radius:8px;padding:8px 14px;font-size:0.85rem;color:#dc2626;font-weight:600;">
-                ⚠ Email Not Verified — please log out and log in again to trigger verification.
-              </div>
-            <?php endif; ?>
-          </div>
-          <div style="margin-top:20px;">
-            <button type="submit" class="btn btn-primary">💾 Save Changes</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- CHANGE PASSWORD -->
-      <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px;">
-        <h3 style="margin-bottom:4px;display:flex;align-items:center;gap:8px;">🔒 Change Password</h3>
-        <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:20px;">Keep your account secure</p>
-
-        <form method="POST" action="profile.php">
-          <input type="hidden" name="action" value="change_password"/>
-          <div class="form-group">
-            <label class="form-label">Current Password <span style="color:red">*</span></label>
-            <div class="input-pw-wrap">
-              <input type="password" name="current_password" class="form-input" placeholder="Enter current password" required/>
-              <button type="button" class="pw-toggle">👁</button>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">New Password <span style="color:red">*</span></label>
-            <div class="input-pw-wrap">
-              <input type="password" name="new_password" class="form-input" placeholder="Min 6 characters" required/>
-              <button type="button" class="pw-toggle">👁</button>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Confirm New Password <span style="color:red">*</span></label>
-            <div class="input-pw-wrap">
-              <input type="password" name="new_password2" class="form-input" placeholder="Repeat new password" required/>
-              <button type="button" class="pw-toggle">👁</button>
-            </div>
-          </div>
-          <button type="submit" class="btn btn-primary">🔒 Update Password</button>
-        </form>
-      </div>
-
-    </div>
-
-    <!-- RIGHT COL: ACTIVITY -->
-    <div>
-
-      <!-- QUICK LINKS -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
-        <a href="sell.php" style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:14px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px;transition:all 0.2s ease;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-          <span style="font-size:1.3rem;">🏠</span>
-          <div><div style="font-weight:700;font-size:0.85rem;">My Listings</div><div style="font-size:0.75rem;color:var(--gray-500);"><?= $myPropsCount ?> properties</div></div>
-        </a>
-        <a href="wishlist.php" style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:14px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px;transition:all 0.2s ease;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-          <span style="font-size:1.3rem;">❤</span>
-          <div><div style="font-weight:700;font-size:0.85rem;">Wishlist</div><div style="font-size:0.75rem;color:var(--gray-500);"><?= $myWishCount ?> saved</div></div>
-        </a>
-        <a href="invest.php" style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:14px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px;transition:all 0.2s ease;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-          <span style="font-size:1.3rem;">📈</span>
-          <div><div style="font-weight:700;font-size:0.85rem;">Investments</div><div style="font-size:0.75rem;color:var(--gray-500);">৳<?= number_format((float)$myInvestTotal) ?> total</div></div>
-        </a>
-        <a href="development.php" style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius);padding:14px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px;transition:all 0.2s ease;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-          <span style="font-size:1.3rem;">🏗</span>
-          <div><div style="font-weight:700;font-size:0.85rem;">Dev Requests</div><div style="font-size:0.75rem;color:var(--gray-500);"><?= $myDevCount ?> submitted</div></div>
-        </a>
-      </div>
-
-      <!-- RECENT PROPERTIES -->
-      <?php if (!empty($recentProps)): ?>
-      <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;margin-bottom:20px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-          <h4>🏠 Recent Listings</h4>
-          <a href="sell.php" style="font-size:0.8rem;color:var(--primary);font-weight:600;">View All ›</a>
-        </div>
-        <?php foreach ($recentProps as $p): ?>
-        <div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray-100);">
-          <img src="<?= e($p['image'] ?? '') ?>"
-               style="width:56px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0;"
-               onerror="this.style.background='var(--gray-200)';this.src=''" />
-          <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= e($p['title']) ?></div>
-            <div style="font-size:0.75rem;color:var(--gray-500);"><?= e($p['city'].', '.$p['state']) ?></div>
-          </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <div style="font-weight:800;font-size:0.88rem;color:var(--primary);"><?= formatPrice((float)$p['price']) ?></div>
-            <span style="background:<?= $p['status']==='available'?'#dcfce7':'#fef3c7' ?>;
-                         color:<?= $p['status']==='available'?'#16a34a':'#b45309' ?>;
-                         font-size:0.68rem;font-weight:700;padding:1px 6px;border-radius:20px;">
-              <?= ucfirst($p['status']) ?>
-            </span>
-          </div>
-        </div>
-        <?php endforeach; ?>
-      </div>
-      <?php endif; ?>
-
-      <!-- RECENT INVESTMENTS -->
-      <?php if (!empty($recentInvest)): ?>
-      <div style="background:white;border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-          <h4>📈 Recent Investments</h4>
-          <a href="invest.php" style="font-size:0.8rem;color:var(--primary);font-weight:600;">View All ›</a>
-        </div>
-        <?php foreach ($recentInvest as $inv): ?>
-        <div style="padding:10px 0;border-bottom:1px solid var(--gray-100);">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-            <div>
-              <div style="font-weight:700;font-size:0.85rem;"><?= e(substr($inv['hotel_name'],0,28)) ?></div>
-              <div style="font-size:0.75rem;color:var(--gray-500);"><?= number_format($inv['shares']) ?> shares • ROI: <span style="color:var(--primary);font-weight:600;"><?= $inv['expected_roi'] ?>%</span></div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-weight:800;color:var(--primary);font-size:0.88rem;">৳<?= number_format($inv['total_amount']) ?></div>
-              <div style="font-size:0.72rem;color:var(--gray-400);"><?= date('M j, Y',strtotime($inv['created_at'])) ?></div>
-            </div>
-          </div>
-        </div>
-        <?php endforeach; ?>
-      </div>
-      <?php endif; ?>
-
-      <!-- DANGER ZONE -->
-      <div style="background:white;border:1.5px solid #fecaca;border-radius:var(--radius-lg);padding:20px;margin-top:20px;">
-        <h4 style="color:var(--red);margin-bottom:8px;">⚠ Danger Zone</h4>
-        <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:14px;">Permanently delete your account and all your data.</p>
-        <button class="btn btn-outline" style="border-color:var(--red);color:var(--red);"
-                onclick="if(confirm('Are you sure? This will permanently delete your account and ALL your data. This cannot be undone.')) window.location.href='delete_account.php'">
-          🗑 Delete My Account
-        </button>
-      </div>
-
-    </div>
-  </div>
-
-</main>
-
-<footer class="footer">© <?= date('Y') ?> HomeLandBD. All rights reserved.</footer>
-<div id="toast" class="toast"></div>
-<script src="app.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  initPwToggle();
-});
-function previewPic(input) {
-  if (input.files && input.files[0]) {
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      var preview = document.getElementById('avatarPreview');
-      preview.innerHTML = '<img src="' + e.target.result + '" style="width:100%;height:100%;object-fit:cover;" />';
-    };
-    reader.readAsDataURL(input.files[0]);
-  }
-}
-</script>
-</body>
-</html>
+</section>
+<?php require 'includes/footer.php'; ?>

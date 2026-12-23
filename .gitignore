@@ -1,0 +1,10 @@
+.env
+install.lock
+includes/app.key
+uploads/*
+!uploads/.htaccess
+!uploads/docs/
+uploads/docs/*
+!uploads/docs/.htaccess
+storage/*
+!storage/.htaccess

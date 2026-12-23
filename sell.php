@@ -2,290 +2,234 @@
 require 'config.php';
 requireLogin();
 
-$errors  = [];
-$success = false;
+$uid    = (int)$_SESSION['user_id'];
+$types  = ['villa','apartment','house','commercial','land'];
+$divs   = ['Dhaka Division','Chattogram Division','Rajshahi Division','Khulna Division','Barishal Division','Sylhet Division','Rangpur Division','Mymensingh Division'];
+$errors = [];
 
-// ---- Handle form submit ----
+// Load one of MY listings for editing (never someone else's)
+$editing = null;
+if (isset($_GET['edit'])) {
+    $s = db()->prepare('SELECT * FROM properties WHERE id = ? AND user_id = ?');
+    $s->execute([(int)$_GET['edit'], $uid]);
+    $editing = $s->fetch() ?: null;
+    if (!$editing) { flash('error', 'Listing not found.'); redirect('sell.php'); }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $title    = trim($_POST['title']       ?? '');
-    $desc     = trim($_POST['description'] ?? '');
-    $type     = trim($_POST['type']        ?? '');
-    $price    = trim($_POST['price']       ?? '');
-    $addr     = trim($_POST['address']     ?? '');
-    $city     = trim($_POST['city']        ?? '');
-    $state    = trim($_POST['state']       ?? '');
-    $zip      = trim($_POST['zip']         ?? '');
-    $beds     = (int)($_POST['bedrooms']   ?? 0);
-    $baths    = (int)($_POST['bathrooms']  ?? 0);
-    $area     = (int)($_POST['area']       ?? 0);
-    $year     = trim($_POST['year_built']  ?? '') ?: null;
-    $parking  = isset($_POST['parking'])  ? 1 : 0;
-    $furn     = isset($_POST['furnished']) ? 1 : 0;
+    require_csrf();
+    $action = $_POST['action'] ?? 'save';
 
-    // Validation
-    if (!$title)  $errors[] = 'Property title is required.';
-    if (!$type)   $errors[] = 'Property type is required.';
-    if (!$price || !is_numeric($price) || $price <= 0)
-                  $errors[] = 'Please enter a valid price.';
-    if (!$addr)   $errors[] = 'Street address is required.';
-    if (!$city)   $errors[] = 'City is required.';
-    if (!$area || $area <= 0) $errors[] = 'Property area is required.';
-
-    // Image upload
-    $imagePath = null;
-    if (!empty($_FILES['image']['name'])) {
-        $allowed = ['image/jpeg','image/png','image/webp'];
-        if (!in_array($_FILES['image']['type'], $allowed)) {
-            $errors[] = 'Image must be JPG, PNG, or WebP.';
-        } elseif ($_FILES['image']['size'] > 10 * 1024 * 1024) {
-            $errors[] = 'Image must be under 10MB.';
+    // ---- Quick actions on my own listing ----
+    if (in_array($action, ['delete', 'status'], true)) {
+        $s = db()->prepare('SELECT id, image FROM properties WHERE id = ? AND user_id = ?');
+        $s->execute([(int)($_POST['id'] ?? 0), $uid]);
+        $mine = $s->fetch();
+        if (!$mine) { flash('error', 'Listing not found.'); redirect('sell.php'); }
+        if ($action === 'delete') {
+            db()->prepare('DELETE FROM properties WHERE id = ?')->execute([$mine['id']]);
+            delete_uploaded_image($mine['image']);
+            flash('success', 'Listing deleted.');
         } else {
-            $ext       = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION);
-            $filename  = uniqid('prop_') . '.' . $ext;
-            if (move_uploaded_file($_FILES['image']['tmp_name'], UPLOAD_DIR . $filename)) {
-                $imagePath = UPLOAD_URL . $filename;
-            }
+            $st = in_array($_POST['status'] ?? '', ['available','pending','sold'], true) ? $_POST['status'] : 'available';
+            db()->prepare('UPDATE properties SET status = ? WHERE id = ?')->execute([$st, $mine['id']]);
+            flash('success', 'Listing marked as ' . $st . '.');
         }
+        redirect('sell.php');
     }
 
-    if (empty($errors)) {
-        $stmt = db()->prepare("
-            INSERT INTO properties
-              (user_id, title, description, type, price,
-               address, city, state, zip,
-               bedrooms, bathrooms, area, year_built,
-               parking, furnished, image)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        ");
-        $stmt->execute([
-            $_SESSION['user_id'],
-            $title, $desc, $type, (float)$price,
-            $addr, $city, $state, $zip,
-            $beds, $baths, $area, $year,
-            $parking, $furn, $imagePath
-        ]);
-        flash('success', 'Property listed successfully! 🎉');
-        redirect('sell.php');
+    // ---- Create or update ----
+    $id    = (int)($_POST['id'] ?? 0);
+    $in = [
+        'title'       => trim($_POST['title'] ?? ''),
+        'description' => trim($_POST['description'] ?? ''),
+        'type'        => $_POST['type'] ?? '',
+        'price'       => (float)str_replace(',', '', $_POST['price'] ?? '0'),
+        'address'     => trim($_POST['address'] ?? ''),
+        'city'        => trim($_POST['city'] ?? ''),
+        'state'       => in_array($_POST['state'] ?? '', $divs, true) ? $_POST['state'] : '',
+        'zip'         => preg_replace('/\D/', '', $_POST['zip'] ?? ''),
+        'bedrooms'    => max(0, min(50, (int)($_POST['bedrooms'] ?? 0))),
+        'bathrooms'   => max(0, min(50, (int)($_POST['bathrooms'] ?? 0))),
+        'area'        => max(0, (int)($_POST['area'] ?? 0)),
+        'year_built'  => ($_POST['year_built'] ?? '') !== '' ? (int)$_POST['year_built'] : null,
+        'parking'     => isset($_POST['parking']) ? 1 : 0,
+        'furnished'   => isset($_POST['furnished']) ? 1 : 0,
+    ];
+
+    if ($in['title'] === '' || mb_strlen($in['title']) > 200) $errors[] = 'Add a title (up to 200 characters).';
+    if (!in_array($in['type'], $types, true))                  $errors[] = 'Choose a property type.';
+    if ($in['price'] < 10000 || $in['price'] > 1e13)           $errors[] = 'Enter a realistic price in taka.';
+    if ($in['address'] === '' || $in['city'] === '')           $errors[] = 'Address and city are required.';
+    if ($in['area'] < 1)                                       $errors[] = 'Enter the area in square feet.';
+    if ($in['year_built'] !== null && ($in['year_built'] < 1800 || $in['year_built'] > (int)date('Y') + 3)) $errors[] = 'Year built looks wrong.';
+    if (mb_strlen($in['description']) > 5000)                  $errors[] = 'Description is too long (5000 characters max).';
+
+    if ($id) {   // updating – confirm ownership again
+        $s = db()->prepare('SELECT * FROM properties WHERE id = ? AND user_id = ?');
+        $s->execute([$id, $uid]);
+        $editing = $s->fetch() ?: null;
+        if (!$editing) { flash('error', 'Listing not found.'); redirect('sell.php'); }
+    }
+
+    [$imgPath, $imgErr] = save_uploaded_image('image', 'prop');
+    if ($imgErr) $errors[] = $imgErr;
+
+    if (!$errors) {
+        if ($editing) {
+            $cols = array_keys($in);
+            $sql  = 'UPDATE properties SET ' . implode(', ', array_map(fn($c) => "$c = ?", $cols)) . ($imgPath ? ', image = ?' : '') . ' WHERE id = ? AND user_id = ?';
+            $vals = array_values($in);
+            if ($imgPath) $vals[] = $imgPath;
+            array_push($vals, $id, $uid);
+            db()->prepare($sql)->execute($vals);
+            if ($imgPath) delete_uploaded_image($editing['image']);
+            flash('success', 'Listing updated.');
+            redirect('property-detail.php?id=' . $id);
+        } else {
+            $cols = array_merge(['user_id'], array_keys($in), ['image']);
+            $vals = array_merge([$uid], array_values($in), [$imgPath]);
+            db()->prepare('INSERT INTO properties (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')')->execute($vals);
+            $newId = (int)db()->lastInsertId();
+            flash('success', 'Your property is live.');
+            redirect('property-detail.php?id=' . $newId);
+        }
+    } elseif ($imgPath) {
+        delete_uploaded_image($imgPath);   // don't keep orphan uploads when validation fails
     }
 }
 
-// My listings
-$myListings = db()->prepare(
-    "SELECT * FROM properties WHERE user_id = ? ORDER BY created_at DESC LIMIT 10"
-);
-$myListings->execute([$_SESSION['user_id']]);
-$myProps = $myListings->fetchAll();
+$mine = db()->prepare('
+    SELECT p.*, (SELECT COUNT(*) FROM inquiries i WHERE i.property_id = p.id) AS enquiries
+    FROM properties p WHERE user_id = ? ORDER BY created_at DESC');
+$mine->execute([$uid]);
+$myProps = $mine->fetchAll();
 
-$pageTitle  = 'Sell Property';
+// Value shown in the form: POST > editing row > empty
+$v = function (string $k) use ($editing) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') return e((string)($_POST[$k] ?? ''));
+    return e((string)($editing[$k] ?? ''));
+};
+$checked = fn(string $k) => ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST[$k]) : !empty($editing[$k])) ? 'checked' : '';
+
+$pageTitle  = $editing ? 'Edit listing' : 'Sell property';
 $activePage = 'sell';
 require 'includes/header.php';
 ?>
 
-<div class="page-header">
-  <button class="back-btn" onclick="history.back()">←</button>
-  <div>
-    <div class="page-title">Sell Your Property</div>
-    <div class="page-sub">List your property to reach thousands of buyers</div>
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><?= icon('chev-r', 14) ?><span>Sell</span></div>
+    <h1><?= $editing ? 'Edit your listing' : 'List your property' ?></h1>
+    <p class="lede"><?= $editing ? 'Changes go live as soon as you save.' : 'It takes about five minutes. Good photos and an honest description get the most enquiries.' ?></p>
   </div>
-</div>
+</section>
 
-<main class="main-content">
-  <div class="two-col">
+<section class="wrap" style="padding-top:40px">
+  <div class="split">
+    <form class="panel" method="post" enctype="multipart/form-data" data-once action="<?= url('sell.php' . ($editing ? '?edit=' . (int)$editing['id'] : '')) ?>">
+      <?= csrf_field() ?>
+      <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int)$editing['id'] ?>"><?php endif; ?>
+      <?= errors_box($errors) ?>
 
-    <!-- FORM -->
-    <div>
-      <div style="background:var(--white);border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px;">
+      <h3 class="form-section">The basics</h3>
+      <div class="field"><label for="f-title">Listing title <span class="req">*</span></label><input class="input" id="f-title" name="title" maxlength="200" required value="<?= $v('title') ?>" placeholder="e.g. South-facing 3-bed apartment, Bashundhara"></div>
+      <div class="form-grid fg-2">
+        <div class="field"><label for="f-type">Type <span class="req">*</span></label>
+          <select class="select" id="f-type" name="type" required>
+            <option value="">Choose…</option>
+            <?php foreach ($types as $t): ?><option value="<?= $t ?>" <?= $v('type') === $t ? 'selected' : '' ?>><?= ucfirst($t) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="field"><label for="f-price">Asking price (৳) <span class="req">*</span></label><input class="input num" id="f-price" name="price" inputmode="numeric" required value="<?= $v('price') !== '' ? e(sprintf('%.0f', (float)$v('price'))) : '' ?>" placeholder="18500000"><span class="hint" id="priceHint"></span></div>
+      </div>
+      <div class="field"><label for="f-desc">Description</label><textarea class="textarea" id="f-desc" name="description" maxlength="5000" placeholder="Orientation, floor, nearby schools and hospitals, utilities, documents ready…"><?= $v('description') ?></textarea></div>
 
-        <?php if ($errors): ?>
-          <div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:8px;padding:12px 14px;margin-bottom:20px;">
-            <?php foreach ($errors as $err): ?>
-              <div style="color:#dc2626;font-size:0.85rem;">⚠ <?= e($err) ?></div>
+      <h3 class="form-section">Location</h3>
+      <div class="field"><label for="f-addr">Street address <span class="req">*</span></label><input class="input" id="f-addr" name="address" required value="<?= $v('address') ?>" placeholder="House 12, Road 5, Gulshan 2"></div>
+      <div class="form-grid fg-3">
+        <div class="field"><label for="f-city">City <span class="req">*</span></label><input class="input" id="f-city" name="city" required value="<?= $v('city') ?>" placeholder="Dhaka" list="cityList"></div>
+        <datalist id="cityList"><?php foreach (['Dhaka','Chattogram','Sylhet','Rajshahi','Khulna','Barishal','Rangpur','Mymensingh','Cumilla','Gazipur','Narayanganj',"Cox's Bazar"] as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?></datalist>
+        <div class="field"><label for="f-state">Division</label>
+          <select class="select" id="f-state" name="state"><option value="">Choose…</option><?php foreach ($divs as $d): ?><option <?= $v('state') === $d ? 'selected' : '' ?>><?= $d ?></option><?php endforeach; ?></select>
+        </div>
+        <div class="field"><label for="f-zip">Postcode</label><input class="input" id="f-zip" name="zip" inputmode="numeric" maxlength="4" value="<?= $v('zip') ?>" placeholder="1212"></div>
+      </div>
+
+      <h3 class="form-section">Features</h3>
+      <div class="form-grid fg-3">
+        <div class="field"><label for="f-beds">Bedrooms</label><input class="input" type="number" id="f-beds" name="bedrooms" min="0" max="50" value="<?= $v('bedrooms') ?>"></div>
+        <div class="field"><label for="f-baths">Bathrooms</label><input class="input" type="number" id="f-baths" name="bathrooms" min="0" max="50" value="<?= $v('bathrooms') ?>"></div>
+        <div class="field"><label for="f-area">Area (sqft) <span class="req">*</span></label><input class="input" type="number" id="f-area" name="area" min="1" required value="<?= $v('area') ?>"></div>
+      </div>
+      <div class="form-grid fg-3" style="align-items:center">
+        <div class="field"><label for="f-year">Year built</label><input class="input" type="number" id="f-year" name="year_built" min="1800" max="<?= date('Y') + 3 ?>" value="<?= $v('year_built') ?>"></div>
+        <label class="check"><input type="checkbox" name="parking" <?= $checked('parking') ?>> <?= icon('car', 18) ?> Parking</label>
+        <label class="check"><input type="checkbox" name="furnished" <?= $checked('furnished') ?>> <?= icon('sofa', 18) ?> Furnished</label>
+      </div>
+
+      <h3 class="form-section">Photo</h3>
+      <div class="drop" tabindex="0" role="button" data-drop="f-img" data-preview="imgPreview">
+        <?= icon('upload', 26) ?>
+        <strong><?= $editing && $editing['image'] ? 'Replace the current photo' : 'Drop a photo here or click to choose' ?></strong>
+        <span class="small">JPG, PNG or WebP · up to 8MB · at least 1200px wide looks best</span>
+      </div>
+      <input type="file" id="f-img" name="image" accept="image/jpeg,image/png,image/webp" hidden>
+      <div class="drop-preview" id="imgPreview" <?= $editing && $editing['image'] ? 'style="display:block"' : '' ?>><?php if ($editing && $editing['image']): ?><img src="<?= e(imageFor($editing)) ?>" alt="Current photo"><?php endif; ?></div>
+
+      <div class="row" style="margin-top:30px">
+        <button class="btn btn-primary btn-lg" type="submit"><?= $editing ? 'Save changes' : 'Publish listing' ?> <?= icon('arrow-r', 18, 'ic-move') ?></button>
+        <?php if ($editing): ?><a href="<?= url('sell.php') ?>" class="btn btn-ghost btn-lg">Cancel</a><?php endif; ?>
+      </div>
+    </form>
+
+    <aside class="sticky">
+      <div class="panel panel-tight">
+        <div class="row between"><h3>Your listings</h3><span class="badge"><?= count($myProps) ?></span></div>
+        <?php if (!$myProps): ?>
+          <p class="muted small" style="padding:18px 0 4px">Nothing listed yet. Your first property will show up here.</p>
+        <?php else: ?>
+          <div class="list-rows" style="margin-top:8px">
+            <?php foreach ($myProps as $mp): ?>
+              <div style="padding:14px 0">
+                <a class="mini" style="padding:0" href="<?= url('property-detail.php?id=' . (int)$mp['id']) ?>">
+                  <img src="<?= e(imageFor($mp)) ?>" alt="">
+                  <div style="min-width:0"><div class="mini-title"><?= e(mb_strimwidth($mp['title'], 0, 42, '…')) ?></div>
+                    <div class="small muted num"><?= shortPrice((float)$mp['price']) ?> · <?= (int)$mp['views'] ?> views · <?= (int)$mp['enquiries'] ?> enquiries</div></div>
+                </a>
+                <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">
+                  <?= status_badge($mp['status']) ?>
+                  <a class="chip" style="height:28px;font-size:.78rem" href="<?= url('sell.php?edit=' . (int)$mp['id']) ?>"><?= icon('edit', 13) ?> Edit</a>
+                  <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$mp['id'] ?>">
+                    <input type="hidden" name="status" value="<?= $mp['status'] === 'sold' ? 'available' : 'sold' ?>">
+                    <button class="chip" style="height:28px;font-size:.78rem"><?= $mp['status'] === 'sold' ? 'Relist' : 'Mark sold' ?></button></form>
+                  <form method="post" style="display:inline" data-confirm="Delete this listing permanently?"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$mp['id'] ?>">
+                    <button class="chip" style="height:28px;font-size:.78rem;color:var(--danger)"><?= icon('trash', 13) ?> Delete</button></form>
+                </div>
+              </div>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>
-
-        <h3 style="margin-bottom:4px;">Property Details</h3>
-        <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:20px;">Fill in the details about your property</p>
-
-        <form method="POST" action="sell.php" enctype="multipart/form-data">
-
-          <h4 style="margin-bottom:14px;color:var(--gray-700);">Basic Information</h4>
-
-          <div class="form-group">
-            <label class="form-label">Property Title <span>*</span></label>
-            <input type="text" name="title" class="form-input"
-                   placeholder="e.g. Beautiful Family Home with Pool"
-                   value="<?= e($_POST['title'] ?? '') ?>" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Description <span>*</span></label>
-            <textarea name="description" class="form-input form-textarea"
-                      placeholder="Describe your property in detail..."><?= e($_POST['description'] ?? '') ?></textarea>
-          </div>
-
-          <div class="form-row cols-2">
-            <div class="form-group">
-              <label class="form-label">Property Type <span>*</span></label>
-              <select name="type" class="form-input form-select" required>
-                <option value="">Select type</option>
-                <?php foreach (['villa','apartment','house','commercial','land'] as $t): ?>
-                  <option value="<?= $t ?>" <?= ($_POST['type']??'')===$t?'selected':'' ?>><?= ucfirst($t) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Price (BDT ৳) <span>*</span></label>
-              <input type="number" name="price" class="form-input"
-                     placeholder="e.g. 5500000"
-                     value="<?= e($_POST['price'] ?? '') ?>" required min="1" />
-            </div>
-          </div>
-
-          <h4 class="section-divider">Location</h4>
-
-          <div class="form-group">
-            <label class="form-label">Street Address <span>*</span></label>
-            <input type="text" name="address" class="form-input"
-                   placeholder="e.g. 123 Main Street"
-                   value="<?= e($_POST['address'] ?? '') ?>" required />
-          </div>
-
-          <div class="form-row cols-3">
-            <div class="form-group">
-              <label class="form-label">City <span>*</span></label>
-              <input type="text" name="city" class="form-input"
-                     placeholder="e.g. New York"
-                     value="<?= e($_POST['city'] ?? '') ?>" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label">State</label>
-              <input type="text" name="state" class="form-input"
-                     placeholder="e.g. NY"
-                     value="<?= e($_POST['state'] ?? '') ?>" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Zip Code</label>
-              <input type="text" name="zip" class="form-input"
-                     placeholder="e.g. 10001"
-                     value="<?= e($_POST['zip'] ?? '') ?>" />
-            </div>
-          </div>
-
-          <h4 class="section-divider">Property Features</h4>
-
-          <div class="form-row cols-3">
-            <div class="form-group">
-              <label class="form-label">Bedrooms</label>
-              <input type="number" name="bedrooms" class="form-input"
-                     placeholder="e.g. 3" min="0"
-                     value="<?= e($_POST['bedrooms'] ?? '') ?>" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Bathrooms</label>
-              <input type="number" name="bathrooms" class="form-input"
-                     placeholder="e.g. 2" min="0"
-                     value="<?= e($_POST['bathrooms'] ?? '') ?>" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Area (sqft) <span>*</span></label>
-              <input type="number" name="area" class="form-input"
-                     placeholder="e.g. 2000" min="1"
-                     value="<?= e($_POST['area'] ?? '') ?>" required />
-            </div>
-          </div>
-
-          <div class="form-row cols-2" style="align-items:end;">
-            <div class="form-group">
-              <label class="form-label">Year Built</label>
-              <input type="number" name="year_built" class="form-input"
-                     placeholder="e.g. 2020" min="1800" max="<?= date('Y') ?>"
-                     value="<?= e($_POST['year_built'] ?? '') ?>" />
-            </div>
-            <div style="display:flex;gap:20px;padding-bottom:16px;">
-              <label class="checkbox-group">
-                <input type="checkbox" name="parking" <?= isset($_POST['parking'])?'checked':'' ?> />
-                Parking
-              </label>
-              <label class="checkbox-group">
-                <input type="checkbox" name="furnished" <?= isset($_POST['furnished'])?'checked':'' ?> />
-                Furnished
-              </label>
-            </div>
-          </div>
-
-          <h4 class="section-divider">Property Image</h4>
-
-          <div class="upload-area" onclick="document.getElementById('imgInput').click()">
-            <div class="upload-icon">⬆</div>
-            <div class="upload-text">Click to upload an image</div>
-            <div class="upload-hint">PNG, JPG up to 10MB</div>
-            <button type="button" class="btn btn-outline btn-sm">Select Image</button>
-          </div>
-          <input type="file" id="imgInput" name="image" accept="image/*" style="display:none"
-                 onchange="previewImg(this)" />
-          <div id="imgPreview" style="margin-top:10px;"></div>
-
-          <div style="margin-top:24px;">
-            <button type="submit" class="btn btn-primary btn-full btn-lg">+ List Property</button>
-          </div>
-
-        </form>
       </div>
-    </div>
-
-    <!-- SIDEBAR: MY LISTINGS -->
-    <div class="sidebar-listing">
-      <h4>My Listings</h4>
-      <p class="sub">Your active property listings</p>
-      <?php if (empty($myProps)): ?>
-        <p style="font-size:0.85rem;color:var(--gray-500);text-align:center;padding:20px 0;">
-          No listings yet. Add your first one!
-        </p>
-      <?php else: ?>
-        <div class="mini-listing">
-          <?php foreach ($myProps as $mp): ?>
-            <div class="mini-prop">
-              <?php
-                $imgPfx = ['apartment'=>'a','house'=>'h','land'=>'l','villa'=>'v','commercial'=>'c'];
-                $mPfx = $imgPfx[$mp['type']] ?? 'h';
-                $mImg = $mp['image'] ?: "/realestate/assets/images/{$mPfx}1.jpg";
-              ?>
-              <img class="mini-prop-img" src="<?= e($mImg) ?>" alt="<?= e($mp['title']) ?>"
-                   onerror="this.src='https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=200&q=80'" />
-              <div class="mini-prop-info">
-                <div class="mini-prop-name"><?= e($mp['title']) ?></div>
-                <div class="mini-prop-price"><?= formatPrice((float)$mp['price']) ?></div>
-                <span class="mini-badge"><?= e($mp['status']) ?></span>
-              </div>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
-    </div>
-
+      <div class="panel panel-tight" style="margin-top:16px;background:var(--cream);border-color:var(--sand)">
+        <h4 style="margin-bottom:8px">Tips that get more enquiries</h4>
+        <ul class="small muted" style="padding-left:18px;display:grid;gap:6px">
+          <li>Shoot photos in daylight with lights on.</li>
+          <li>Mention the facing, floor and road width.</li>
+          <li>Say which documents are ready (deed, mutation, khajna).</li>
+        </ul>
+      </div>
+    </aside>
   </div>
-</main>
+</section>
 
 <?php
-$extraJs = <<<JS
+$extraJs = <<<'JS'
 <script>
-function previewImg(input) {
-  const preview = document.getElementById('imgPreview');
-  preview.innerHTML = '';
-  if (input.files && input.files[0]) {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = document.createElement('img');
-      img.src = e.target.result;
-      img.style.cssText = 'width:100%;height:180px;object-fit:cover;border-radius:10px;margin-top:8px;';
-      preview.appendChild(img);
-    };
-    reader.readAsDataURL(input.files[0]);
-    showToast('Image selected', 'success');
-  }
-}
+const pr = document.getElementById('f-price'), ph = document.getElementById('priceHint');
+const fmt = n => n >= 1e7 ? (n/1e7).toFixed(2).replace(/\.?0+$/,'') + ' crore' : n >= 1e5 ? (n/1e5).toFixed(1).replace(/\.0$/,'') + ' lakh' : n.toLocaleString('en-IN');
+const upd = () => { const n = Number(pr.value.replace(/[^\d]/g,'')); ph.textContent = n ? '৳ ' + n.toLocaleString('en-IN') + ' · ' + fmt(n) : ''; };
+pr.addEventListener('input', upd); upd();
 </script>
 JS;
 require 'includes/footer.php';
-?>
