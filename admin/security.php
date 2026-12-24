@@ -30,7 +30,11 @@ $globalAll   = preg_match('/GRANT ALL PRIVILEGES ON \*\.\*/', $g) || preg_match(
 $canDrop     = str_contains($g, 'ALL PRIVILEGES') || preg_match('/\bDROP\b/', $g);
 $isRoot      = str_starts_with(strtolower($dbUser), 'root@');
 $pending     = array_map('basename', migrations_pending());
-$hasChange   = table_exists('db_change_log') && (int)$pdo->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME LIKE 'trg\\_%'")->fetchColumn() > 0;
+// information_schema.TRIGGERS only shows triggers to users with the TRIGGER right, so ask the update user when there is one
+$trigCount = function (PDO $c): int { return (int)$c->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME LIKE 'trg\\_%'")->fetchColumn(); };
+$nTrig = $trigCount($pdo);
+if ($nTrig === 0 && env('DB_MIGRATE_USER')) { try { $nTrig = $trigCount(migration_pdo()); } catch (Throwable) {} }
+$hasChange   = table_exists('db_change_log') && $nTrig > 0;
 $admins      = $pdo->query('SELECT id, name, email, role' . (admin_has_2fa_columns() ? ', totp_enabled' : ', 0 AS totp_enabled') . ', last_login_at FROM admin_users ORDER BY role DESC, name')->fetchAll();
 $no2fa       = array_filter($admins, fn($a) => empty($a['totp_enabled']));
 [$chainOk, $chainRows, $chainBad] = column_exists('audit_log', 'row_hash') ? audit_verify() : [null, 0, null];

@@ -25,6 +25,29 @@ function mail_from(): array {
     return [$addr, (string)env('MAIL_FROM_NAME', 'HomeLandBD')];
 }
 
+/** CA certificate file for TLS checks. XAMPP on Windows often has none configured, but ships one. */
+function ca_bundle(): ?string {
+    foreach ([env('CA_BUNDLE'), env('CURL_CA_BUNDLE'), ini_get('openssl.cafile') ?: null, ini_get('curl.cainfo') ?: null,
+              'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt', 'C:\\xampp\\php\\extras\\ssl\\cacert.pem'] as $f) {
+        if ($f && is_file($f)) return $f;
+    }
+    return null;   // let PHP use the system store (Linux hosts such as InfinityFree)
+}
+
+/** Domain this site sends as: the sender address's domain (e.g. gmail.com), never "localhost". */
+function mail_domain(): string {
+    [$from] = mail_from();
+    $d = strtolower(substr(strrchr($from, '@') ?: '', 1));
+    return preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $d) ? $d : 'homelandbd.local';
+}
+
+/** Name we greet the SMTP server with: the real site host on a live server, otherwise the sender's domain. */
+function smtp_helo_name(): string {
+    $h = strtolower(parse_url(abs_url(), PHP_URL_HOST) ?: '');
+    $local = $h === '' || $h === 'localhost' || filter_var($h, FILTER_VALIDATE_IP) || !str_contains($h, '.');
+    return $local ? mail_domain() : $h;
+}
+
 function storage_path(string $file = ''): string {
     $dir = __DIR__ . '/../storage';
     if (!is_dir($dir)) @mkdir($dir, 0750, true);
@@ -54,13 +77,16 @@ function log_mail(string $to, string $subject, string $text): bool {
 
 function mail_headers(string $to, string $subject): string {
     [$from, $name] = mail_from();
-    $host = parse_url(BASE_URL, PHP_URL_HOST) ?: 'localhost';
+    $host = mail_domain();
     return implode("\r\n", [
         'Date: ' . date('r'),
         'From: ' . mb_encode_mimeheader($name, 'UTF-8') . " <$from>",
         "To: <$to>",
         'Subject: ' . mb_encode_mimeheader($subject, 'UTF-8'),
-        'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $host . '>',
+        'Message-ID: <' . bin2hex(random_bytes(12)) . '.' . time() . '@' . $host . '>',
+        'Reply-To: ' . mail_from()[0],
+        'X-Auto-Response-Suppress: All',
+        'Auto-Submitted: auto-generated',
         'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: base64',
@@ -82,7 +108,9 @@ function smtp_send(string $to, string $subject, string $text): bool {
     $pass   = (string)env('SMTP_PASS', '');
     [$from] = mail_from();
 
-    $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true, 'peer_name' => $host]]);
+    $ssl = ['verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true, 'peer_name' => $host];
+    if ($ca = ca_bundle()) $ssl['cafile'] = $ca;
+    $ctx = stream_context_create(['ssl' => $ssl]);
     $remote = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
     $fp = @stream_socket_client($remote, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $ctx);
     if (!$fp) throw new RuntimeException("connect $remote: $errstr ($errno)");
@@ -109,13 +137,13 @@ function smtp_send(string $to, string $subject, string $text): bool {
     try {
         [$code, $greet] = $read();
         if ($code !== 220) throw new RuntimeException('greeting: ' . trim($greet));
-        $ehlo = 'EHLO ' . (parse_url(BASE_URL, PHP_URL_HOST) ?: 'localhost');
+        $ehlo = 'EHLO ' . smtp_helo_name();
         $caps = $cmd($ehlo, [250]);
         if ($secure === 'tls') {
             if (stripos($caps, 'STARTTLS') === false) throw new RuntimeException('server does not offer STARTTLS');
             $cmd('STARTTLS', [220]);
             if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0))) {
-                throw new RuntimeException('TLS handshake failed');
+                throw new RuntimeException('TLS handshake failed (certificate check). On XAMPP set CA_BUNDLE=C:\\xampp\\apache\\bin\\curl-ca-bundle.crt in .env');
             }
             $caps = $cmd($ehlo, [250]);
         }

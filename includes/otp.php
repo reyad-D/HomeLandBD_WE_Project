@@ -56,8 +56,11 @@ function otp_send(array $user, string $purpose): array {
     $text = "Hello {$user['first_name']},\n\n"
           . "Your HomeLandBD code to $what is:\n\n    $code\n\n"
           . "It expires in " . OTP_TTL_MIN . " minutes. If you didn't ask for this, you can ignore this email"
-          . ($purpose === 'reset' ? " – your password stays the same." : '.') . "\n\n— HomeLandBD";
-    $sent = send_mail($user['email'], "Your HomeLandBD code: $code", $text);
+          . ($purpose === 'reset' ? " – your password stays the same." : '.') . "\n\n"
+          . "— HomeLandBD\n" . (preg_match('#^https?://(localhost|127\.|\[::1\])#', abs_url()) ? '' : abs_url() . "\n") . "\n"
+          . "You're getting this because " . ($purpose === 'reset' ? 'a password reset was requested' : 'an account was created')
+          . " with this address on HomeLandBD. We only email you about your own account.";
+    $sent = send_mail($user['email'], ($purpose === 'reset' ? 'Reset your HomeLandBD password' : 'Verify your HomeLandBD email') . ": code $code", $text);
 
     $dev = (!mail_configured() && env('APP_ENV', 'production') === 'local') ? $code : null;
     if (!$sent && !$dev) return [false, 'We could not send the email right now. Please try again in a few minutes.', null];

@@ -33,7 +33,7 @@ function sslcz_http(string $url, ?array $post = null): array {
     $ch = curl_init($url);
     $opts = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_CONNECTTIMEOUT => 10,
              CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_FOLLOWLOCATION => false];
-    if ($ca = env('CURL_CA_BUNDLE')) $opts[CURLOPT_CAINFO] = $ca;          // e.g. C:\xampp\apache\bin\curl-ca-bundle.crt
+    if ($ca = ca_bundle()) $opts[CURLOPT_CAINFO] = $ca;                    // XAMPP's own bundle when PHP has none configured
     if ($post !== null) { $opts[CURLOPT_POST] = true; $opts[CURLOPT_POSTFIELDS] = http_build_query($post); }
     curl_setopt_array($ch, $opts);
     $body = curl_exec($ch);
