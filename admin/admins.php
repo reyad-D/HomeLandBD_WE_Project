@@ -147,7 +147,7 @@ require 'includes/header.php';
         <td style="font-size:0.78rem;color:var(--gray-400);"><?= date('M j, Y',strtotime($a['created_at'])) ?></td>
         <td>
           <div style="display:flex;gap:5px;">
-            <a href="admins.php?edit=<?= $a['id'] ?>" class="btn-admin btn-edit btn-sm-admin"></a>
+            <a href="admins.php?edit=<?= $a['id'] ?>" class="btn-admin btn-edit btn-sm-admin">Edit</a>
             <?php if($a['id']!==(int)$_SESSION['admin_id']): ?>
               <button class="btn-admin btn-danger btn-sm-admin"
                       onclick="confirmDelete('admins.php', <?= (int)$a['id'] ?>,'<?= e(addslashes($a['name'])) ?>')">Delete</button>

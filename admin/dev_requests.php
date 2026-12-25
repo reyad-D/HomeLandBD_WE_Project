@@ -193,7 +193,7 @@ require 'includes/header.php';
           </td>
           <td>
             <div style="display:flex;gap:5px;">
-              <a href="dev_requests.php?edit=<?= $r['id'] ?>" class="btn-admin btn-edit btn-sm-admin"></a>
+              <a href="dev_requests.php?edit=<?= $r['id'] ?>" class="btn-admin btn-edit btn-sm-admin">Edit</a>
               <button class="btn-admin btn-danger btn-sm-admin"
                       onclick="confirmDelete('dev_requests.php', <?= (int)$r['id'] ?>,'<?= e(addslashes($r['title'])) ?>')">Delete</button>
             </div>

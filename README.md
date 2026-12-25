@@ -3,7 +3,7 @@
 A real-estate platform for Bangladesh, built in plain **PHP 8 + MySQL** with no framework.
 Buy and sell property, post development requests, and buy shares in hotels.
 
-**Live demo:** _add your link here_ · **Demo login:** `demo@homelandbd.com` / `Demo@2026`
+**Live demo:** [homelandbd.infinityfreeapp.com](https://homelandbd.infinityfreeapp.com) (free hosting: the first load can be slow, and bookings use a labelled demo checkout) · **Demo login:** `demo@homelandbd.com` / `Demo@2026`
 
 ---
 

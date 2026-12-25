@@ -182,7 +182,7 @@ require 'includes/header.php';
           <td><span class="badge <?= $h['status']==='available'?'badge-green':'badge-gray' ?>"><?= ucfirst($h['status']) ?></span></td>
           <td>
             <div style="display:flex;gap:5px;">
-              <a href="hotels.php?edit=<?= $h['id'] ?>" class="btn-admin btn-edit btn-sm-admin"></a>
+              <a href="hotels.php?edit=<?= $h['id'] ?>" class="btn-admin btn-edit btn-sm-admin">Edit</a>
               <button class="btn-admin btn-danger btn-sm-admin"
                       onclick="confirmDelete('hotels.php', <?= (int)$h['id'] ?>,'<?= e(addslashes($h['name'])) ?>')">Delete</button>
             </div>

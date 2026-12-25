@@ -313,7 +313,7 @@ require 'includes/header.php';
           </td>
           <td>
             <div style="display:flex;gap:5px;">
-              <a href="properties.php?edit=<?= $p['id'] ?>" class="btn-admin btn-edit btn-sm-admin"></a>
+              <a href="properties.php?edit=<?= $p['id'] ?>" class="btn-admin btn-edit btn-sm-admin">Edit</a>
               <button class="btn-admin btn-danger btn-sm-admin"
                       onclick="confirmDelete('properties.php', <?= (int)$p['id'] ?>,'<?= e(addslashes($p['title'])) ?>')">Delete</button>
             </div>
