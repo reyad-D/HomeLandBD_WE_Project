@@ -53,7 +53,7 @@ function user_has_records(int $userId): bool {
     return (bool)$i->fetchColumn();
 }
 
-/** The 'archived' status and removed_by_admin are added by update 005. */
+/** True once updates 005 ('archived' status) and 006 (removed_by_admin) are both applied. */
 function can_archive(): bool {
     static $ok = null;
     return $ok ??= str_contains((string)db()->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()

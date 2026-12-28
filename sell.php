@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $s->execute([(int)($_POST['id'] ?? 0), $uid]);
         $mine = $s->fetch();
         if (!$mine) { flash('error', 'Listing not found.'); redirect('sell.php'); }
-        if (!empty($mine['removed_by_admin'])) { flash('error', 'An admin removed this listing, so it can\'t be changed. Contact support if you think this is a mistake.'); redirect('sell.php'); }
+        if (!empty($mine['removed_by_admin']) || ($mine['status'] === 'archived' && !can_archive())) { flash('error', 'An admin removed this listing, so it can\'t be changed. Contact support if you think this is a mistake.'); redirect('sell.php'); }
         if ($action === 'delete') {
             match (remove_property((int)$mine['id'])) {
                 'deleted'  => flash('success', 'Listing deleted.'),
@@ -36,8 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             };
         } else {
             $st = in_array($_POST['status'] ?? '', ['available','pending','sold'], true) ? $_POST['status'] : 'available';
-            db()->prepare('UPDATE properties SET status = ? WHERE id = ?')->execute([$st, $mine['id']]);
-            flash('success', 'Listing marked as ' . $st . '.');
+            // Checked again in the write itself, in case an admin removes the listing at the same moment
+            db()->prepare('UPDATE properties SET status = ? WHERE id = ? AND user_id = ?' . (can_archive() ? ' AND removed_by_admin = 0' : " AND status <> 'archived'"))
+                ->execute([$st, $mine['id'], $uid]);
+            $now = db()->prepare('SELECT status FROM properties WHERE id = ?');
+            $now->execute([$mine['id']]);
+            if ($now->fetchColumn() === $st) flash('success', 'Listing marked as ' . $st . '.');
+            else flash('error', 'That listing could not be changed. Refresh the page and try again.');
         }
         redirect('sell.php');
     }

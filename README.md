@@ -55,7 +55,7 @@ Buy and sell property, post development requests, and buy shares in hotels.
 **No SSLCommerz keys?** The site uses a clearly-labelled demo checkout (no money moves) so the flow still works for visitors. Set `PAYMENT_DEMO=0` to switch booking off instead.
 
 ### Turning them on
-1. Admin → Security Center → **Apply database update** (adds updates 004 and 005).
+1. Admin → Security Center → **Apply database update** (adds updates 004 to 006).
 2. If you use the limited `homeland_app` database user, run the **least-privilege SQL** from the Security Center again – the update adds 3 tables the user needs rights on.
 3. `.env`:
    * Payments: `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASS` (free sandbox store at developer.sslcommerz.com), `SSLCZ_SANDBOX=1`.
