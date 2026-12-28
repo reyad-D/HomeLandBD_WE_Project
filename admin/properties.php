@@ -5,7 +5,7 @@ requireAdmin();
 
 // ---- DELETE ----
 if (($delId = admin_action('delete')) !== null) {
-    match (remove_property($delId)) {
+    match (remove_property($delId, true)) {
         'deleted'  => flash('success', 'Property deleted.'),
         'archived' => flash('success', 'This property has visit payments, so it was archived instead of deleted.'),
         default    => flash('error', 'This property has visit payments. Apply the database update in the Security Center, then delete it again to archive it.'),
@@ -20,6 +20,7 @@ if (($id = admin_action('toggle')) !== null) {
     if ($row) {
         $next = $row['status'] === 'available' ? 'sold' : 'available';
         db()->prepare("UPDATE properties SET status=? WHERE id=?")->execute([$next,$id]);
+        if (can_archive()) db()->prepare('UPDATE properties SET removed_by_admin = 0 WHERE id = ?')->execute([$id]);   // an admin put it back
         flash('success',"Property status changed to $next.");
     }
     redirect('properties.php');
@@ -87,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 WHERE id=?")
                ->execute([$userId,$title,$desc,$type,$price,$addr,$city,$state,$zip,
                           $beds,$baths,$area,$year,$parking,$furn,$status,$imagePath,$id]);
+            if (can_archive()) db()->prepare("UPDATE properties SET removed_by_admin = (status = 'archived') WHERE id = ?")->execute([$id]);
             flash('success','Property updated! ');
             redirect('properties.php');
         }

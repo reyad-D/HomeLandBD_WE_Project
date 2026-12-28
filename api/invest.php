@@ -24,8 +24,13 @@ try {
     $hotel = $h->fetch();
     if (!$hotel) { $pdo->rollBack(); json_out(['success' => false, 'message' => 'This hotel is not open for investment.'], 404); }
 
-    // Checked while the hotel row is locked. The shared demo account skips this; its reservations end after an hour.
-    if (!$demo) {
+    // Lock the user too, so parallel requests for different hotels can't slip past the limits
+    $pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$_SESSION['user_id']]);
+    if ($demo) {   // shared by everyone: a small total instead of a number of reservations
+        $o = $pdo->prepare("SELECT COALESCE(SUM(shares),0) FROM investments WHERE user_id = ? AND payment_status = 'pending'");
+        $o->execute([$_SESSION['user_id']]);
+        if ((int)$o->fetchColumn() + $shares > RESERVE_MAX_DEMO) { $pdo->rollBack(); json_out(['success' => false, 'message' => 'The demo account can hold ' . RESERVE_MAX_DEMO . ' shares in total. Try fewer, or create a free account.'], 429); }
+    } else {
         $o = $pdo->prepare("SELECT COUNT(*) FROM investments WHERE user_id = ? AND payment_status = 'pending'");
         $o->execute([$_SESSION['user_id']]);
         if ((int)$o->fetchColumn() >= RESERVE_MAX_OPEN) { $pdo->rollBack(); json_out(['success' => false, 'message' => 'You already have ' . RESERVE_MAX_OPEN . ' unpaid reservations. Pay for one or wait for it to expire.'], 429); }

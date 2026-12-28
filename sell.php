@@ -23,10 +23,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ---- Quick actions on my own listing ----
     if (in_array($action, ['delete', 'status'], true)) {
-        $s = db()->prepare('SELECT id FROM properties WHERE id = ? AND user_id = ?');
+        $s = db()->prepare('SELECT * FROM properties WHERE id = ? AND user_id = ?');
         $s->execute([(int)($_POST['id'] ?? 0), $uid]);
         $mine = $s->fetch();
         if (!$mine) { flash('error', 'Listing not found.'); redirect('sell.php'); }
+        if (!empty($mine['removed_by_admin'])) { flash('error', 'An admin removed this listing, so it can\'t be changed. Contact support if you think this is a mistake.'); redirect('sell.php'); }
         if ($action === 'delete') {
             match (remove_property((int)$mine['id'])) {
                 'deleted'  => flash('success', 'Listing deleted.'),
@@ -203,9 +204,11 @@ require 'includes/header.php';
                 <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">
                   <?= status_badge($mp['status']) ?>
                   <a class="chip" style="height:28px;font-size:.78rem" href="<?= url('sell.php?edit=' . (int)$mp['id']) ?>"><?= icon('edit', 13) ?> Edit</a>
+                  <?php if (!empty($mp['removed_by_admin'])): ?><span class="small muted">Removed by an admin</span><?php else: ?>
                   <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$mp['id'] ?>">
                     <input type="hidden" name="status" value="<?= in_array($mp['status'], ['sold','archived'], true) ? 'available' : 'sold' ?>">
                     <button class="chip" style="height:28px;font-size:.78rem"><?= in_array($mp['status'], ['sold','archived'], true) ? 'Relist' : 'Mark sold' ?></button></form>
+                  <?php endif; ?>
                   <?php if ($mp['status'] !== 'archived'): ?><form method="post" style="display:inline" data-confirm="Delete this listing? If someone has paid to visit it, it is archived instead."><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$mp['id'] ?>">
                     <button class="chip" style="height:28px;font-size:.78rem;color:var(--danger)"><?= icon('trash', 13) ?> Delete</button></form><?php endif; ?>
                 </div>

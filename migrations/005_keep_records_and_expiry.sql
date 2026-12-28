@@ -8,6 +8,9 @@
 
 ALTER TABLE properties MODIFY status ENUM('available','pending','sold','archived') NOT NULL DEFAULT 'available'
 -- @@
+-- 1 = archived by an admin, so the owner can't put it back on sale
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS removed_by_admin TINYINT(1) NOT NULL DEFAULT 0 AFTER status
+-- @@
 ALTER TABLE appointments
   DROP FOREIGN KEY IF EXISTS fk_appt_user,
   DROP FOREIGN KEY IF EXISTS fk_appt_prop,

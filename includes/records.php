@@ -53,21 +53,23 @@ function user_has_records(int $userId): bool {
     return (bool)$i->fetchColumn();
 }
 
-/** 'archived' is added by update 005. */
+/** The 'archived' status and removed_by_admin are added by update 005. */
 function can_archive(): bool {
     static $ok = null;
     return $ok ??= str_contains((string)db()->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
-        AND TABLE_NAME = 'properties' AND COLUMN_NAME = 'status'")->fetchColumn(), 'archived');
+        AND TABLE_NAME = 'properties' AND COLUMN_NAME = 'status'")->fetchColumn(), 'archived')
+        && (bool)db()->query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'properties' AND COLUMN_NAME = 'removed_by_admin'")->fetchColumn();
 }
 
 /** Deletes a listing, or archives it when it has payment records. Returns 'deleted', 'archived' or 'kept'. */
-function remove_property(int $id): string {
+function remove_property(int $id, bool $byAdmin = false): string {
     $s = db()->prepare('SELECT image FROM properties WHERE id = ?');
     $s->execute([$id]);
     $image = $s->fetchColumn() ?: null;
     if (property_has_records($id)) {
         if (!can_archive()) return 'kept';
-        db()->prepare("UPDATE properties SET status = 'archived' WHERE id = ?")->execute([$id]);
+        db()->prepare("UPDATE properties SET status = 'archived', removed_by_admin = GREATEST(removed_by_admin, ?) WHERE id = ?")->execute([(int)$byAdmin, $id]);
         return 'archived';
     }
     $pdo = db();
@@ -113,6 +115,7 @@ function remove_user(int $id): bool {
 const RESERVE_HOURS      = 48;   // unpaid reservations are released after this
 const RESERVE_HOURS_DEMO = 1;    // shorter for the public demo account
 const RESERVE_MAX_OPEN   = 3;    // unpaid reservations one person can hold at a time
+const RESERVE_MAX_DEMO   = 50;   // unpaid shares the whole demo account can hold, across all hotels
 
 function reservations_can_expire(): bool {
     static $ok = null;
