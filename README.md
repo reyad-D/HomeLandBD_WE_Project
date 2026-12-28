@@ -41,6 +41,9 @@ Buy and sell property, post development requests, and buy shares in hotels.
 | Payment checks | A payment counts only after the server asks the SSLCommerz **validation API** and the transaction id, amount and currency match. Forged "success" posts, reused `val_id`s and wrong amounts are rejected; the IPN is handled too and is idempotent | `includes/payments.php`, `payment_return.php`, `payment_ipn.php` |
 | Invoices | Printable invoice (Print / Save as PDF), owner or admin only | `invoice.php`, `admin/invoice.php` |
 | Payment history | All bookings, payment and visit status | `payments.php` |
+| Owners | Paid visit requests with the visitor's number; confirm, decline or mark visited | `payments.php` |
+| Records | Listings with paid visits are archived, not deleted; accounts with payment records can't be deleted | `includes/records.php` |
+| Reservations | Unpaid hotel-share reservations expire after 48 hours; 3 open at a time per person | `includes/records.php` |
 | Admin | Bookings list, confirm / mark visited / cancel (the user is notified) | `admin/appointments.php` |
 | Email codes (OTP) | 6-digit code to verify new accounts and to reset a forgotten password. Codes are stored only as an HMAC, expire in 10 min, 5 tries, resend throttled | `verify.php`, `forgot.php`, `includes/otp.php` |
 | Email sending | Built-in SMTP client (Gmail, Brevo…) – no library. Without SMTP on a local machine, codes show on screen and go to `storage/mail.log` | `includes/mailer.php` |
@@ -52,7 +55,7 @@ Buy and sell property, post development requests, and buy shares in hotels.
 **No SSLCommerz keys?** The site uses a clearly-labelled demo checkout (no money moves) so the flow still works for visitors. Set `PAYMENT_DEMO=0` to switch booking off instead.
 
 ### Turning them on
-1. Admin → Security Center → **Apply database update** (adds update 004).
+1. Admin → Security Center → **Apply database update** (adds updates 004 and 005).
 2. If you use the limited `homeland_app` database user, run the **least-privilege SQL** from the Security Center again – the update adds 3 tables the user needs rights on.
 3. `.env`:
    * Payments: `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASS` (free sandbox store at developer.sslcommerz.com), `SSLCZ_SANDBOX=1`.

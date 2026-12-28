@@ -18,18 +18,21 @@ if (isset($_GET['edit'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
+    deny_demo('sell.php');
     $action = $_POST['action'] ?? 'save';
 
     // ---- Quick actions on my own listing ----
     if (in_array($action, ['delete', 'status'], true)) {
-        $s = db()->prepare('SELECT id, image FROM properties WHERE id = ? AND user_id = ?');
+        $s = db()->prepare('SELECT id FROM properties WHERE id = ? AND user_id = ?');
         $s->execute([(int)($_POST['id'] ?? 0), $uid]);
         $mine = $s->fetch();
         if (!$mine) { flash('error', 'Listing not found.'); redirect('sell.php'); }
         if ($action === 'delete') {
-            db()->prepare('DELETE FROM properties WHERE id = ?')->execute([$mine['id']]);
-            delete_uploaded_image($mine['image']);
-            flash('success', 'Listing deleted.');
+            match (remove_property((int)$mine['id'])) {
+                'deleted'  => flash('success', 'Listing deleted.'),
+                'archived' => flash('success', 'Listing archived. It is hidden from buyers, and its visit payments are kept.'),
+                default    => flash('error', 'People have paid to visit this property, so it can\'t be deleted. Mark it as sold instead.'),
+            };
         } else {
             $st = in_array($_POST['status'] ?? '', ['available','pending','sold'], true) ? $_POST['status'] : 'available';
             db()->prepare('UPDATE properties SET status = ? WHERE id = ?')->execute([$st, $mine['id']]);
@@ -130,7 +133,7 @@ require 'includes/header.php';
     <form class="panel" method="post" enctype="multipart/form-data" data-once action="<?= url('sell.php' . ($editing ? '?edit=' . (int)$editing['id'] : '')) ?>">
       <?= csrf_field() ?>
       <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int)$editing['id'] ?>"><?php endif; ?>
-      <?= errors_box($errors) ?>
+      <?= demo_notice() ?><?= errors_box($errors) ?>
 
       <h3 class="form-section">The basics</h3>
       <div class="field"><label for="f-title">Listing title <span class="req">*</span></label><input class="input" id="f-title" name="title" maxlength="200" required value="<?= $v('title') ?>" placeholder="e.g. South-facing 3-bed apartment, Bashundhara"></div>
@@ -201,10 +204,10 @@ require 'includes/header.php';
                   <?= status_badge($mp['status']) ?>
                   <a class="chip" style="height:28px;font-size:.78rem" href="<?= url('sell.php?edit=' . (int)$mp['id']) ?>"><?= icon('edit', 13) ?> Edit</a>
                   <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$mp['id'] ?>">
-                    <input type="hidden" name="status" value="<?= $mp['status'] === 'sold' ? 'available' : 'sold' ?>">
-                    <button class="chip" style="height:28px;font-size:.78rem"><?= $mp['status'] === 'sold' ? 'Relist' : 'Mark sold' ?></button></form>
-                  <form method="post" style="display:inline" data-confirm="Delete this listing permanently?"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$mp['id'] ?>">
-                    <button class="chip" style="height:28px;font-size:.78rem;color:var(--danger)"><?= icon('trash', 13) ?> Delete</button></form>
+                    <input type="hidden" name="status" value="<?= in_array($mp['status'], ['sold','archived'], true) ? 'available' : 'sold' ?>">
+                    <button class="chip" style="height:28px;font-size:.78rem"><?= in_array($mp['status'], ['sold','archived'], true) ? 'Relist' : 'Mark sold' ?></button></form>
+                  <?php if ($mp['status'] !== 'archived'): ?><form method="post" style="display:inline" data-confirm="Delete this listing? If someone has paid to visit it, it is archived instead."><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$mp['id'] ?>">
+                    <button class="chip" style="height:28px;font-size:.78rem;color:var(--danger)"><?= icon('trash', 13) ?> Delete</button></form><?php endif; ?>
                 </div>
               </div>
             <?php endforeach; ?>

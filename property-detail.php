@@ -9,6 +9,11 @@ $stmt = db()->prepare('
     WHERE p.id = ?');
 $stmt->execute([$id]);
 $prop = $stmt->fetch();
+if ($prop && $prop['status'] === 'archived') {   // hidden, except for the owner and people who booked a visit
+    $b = db()->prepare("SELECT 1 FROM appointments WHERE property_id = ? AND user_id = ? AND payment_status = 'paid' LIMIT 1");
+    $b->execute([$id, (int)($_SESSION['user_id'] ?? 0)]);
+    if ((int)$prop['user_id'] !== (int)($_SESSION['user_id'] ?? 0) && !$b->fetchColumn()) $prop = false;
+}
 if (!$prop) {
     http_response_code(404);
     flash('error', 'That property is no longer listed.');
@@ -54,8 +59,9 @@ require 'includes/header.php';
       <h1 class="display-sm" style="max-width:22ch"><?= e($prop['title']) ?></h1>
       <p class="p-loc" style="margin-top:12px;font-size:1rem"><?= icon('pin', 17) ?> <?= e(trim($prop['address'] . ', ' . $prop['city'], ', ')) ?></p>
     </div>
-    <div style="text-align:right">
+    <div class="detail-side">
       <div class="detail-price num"><?= formatPrice((float)$prop['price']) ?></div>
+      <?php if ($prop['price'] >= 100000): ?><p class="detail-short num"><?= shortPrice((float)$prop['price']) ?></p><?php endif; ?>
       <?php if ($pricePerSqft): ?><p class="muted small" style="margin-top:8px"><?= formatPrice($pricePerSqft) ?> per sqft</p><?php endif; ?>
     </div>
   </div>
@@ -97,7 +103,7 @@ require 'includes/header.php';
       <p class="small muted" style="margin-top:10px"><?= icon('pin', 14) ?> Approximate location from the listed address. <a class="text-link" style="border:0" href="https://www.google.com/maps/search/?api=1&amp;query=<?= $mapQ ?>" target="_blank" rel="noopener">Open in Google Maps</a></p>
     </div>
 
-    <aside class="sticky">
+    <aside class="sticky" id="contact">
       <div class="panel">
         <div class="agent">
           <span class="avatar"><?= e(initials($prop)) ?></span>
@@ -141,6 +147,14 @@ require 'includes/header.php';
   </div>
 </section>
 
+<?php if (!$isOwner && $prop['status'] === 'available'): ?>
+<div class="buy-bar" id="buyBar">
+  <span class="bb-price num"><?= shortPrice((float)$prop['price']) ?></span>
+  <a class="btn btn-ghost" href="#inquiryForm">Enquire</a>
+  <?php if (payments_available()): ?><a class="btn btn-primary" href="<?= url('book.php?id=' . $id) ?>">Book a visit</a><?php endif; ?>
+</div>
+<?php endif; ?>
+
 <?php if ($related): ?>
 <section class="section-sm" style="margin-top:60px;border-top:1px solid var(--line)">
   <div class="wrap">
@@ -153,6 +167,11 @@ require 'includes/header.php';
 <?php
 $extraJs = <<<'JS'
 <script>
+// The mobile bar steps aside while the real booking and enquiry panel is on screen
+const bar = document.getElementById('buyBar'), contact = document.getElementById('contact');
+if (bar && contact && 'IntersectionObserver' in window) {
+  new IntersectionObserver(es => bar.classList.toggle('is-off', es[0].isIntersecting), { rootMargin: '0px 0px -80px 0px' }).observe(contact);
+}
 const f = document.getElementById('inquiryForm');
 if (f) f.addEventListener('submit', async e => {
   e.preventDefault();

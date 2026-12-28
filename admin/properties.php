@@ -5,8 +5,11 @@ requireAdmin();
 
 // ---- DELETE ----
 if (($delId = admin_action('delete')) !== null) {
-    db()->prepare("DELETE FROM properties WHERE id=?")->execute([$delId]);
-    flash('success','Property deleted.');
+    match (remove_property($delId)) {
+        'deleted'  => flash('success', 'Property deleted.'),
+        'archived' => flash('success', 'This property has visit payments, so it was archived instead of deleted.'),
+        default    => flash('error', 'This property has visit payments. Apply the database update in the Security Center, then delete it again to archive it.'),
+    };
     redirect('properties.php');
 }
 
@@ -64,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $current = null;
     if ($id) { $ci = db()->prepare('SELECT image FROM properties WHERE id=?'); $ci->execute([$id]); $current = $ci->fetchColumn() ?: null; }
     if (!in_array($type, ['villa','apartment','house','commercial','land'], true)) $errors[] = 'Invalid type.';
-    if (!in_array($status, ['available','pending','sold'], true)) $status = 'available';
+    if (!in_array($status, array_merge(['available','pending','sold'], can_archive() ? ['archived'] : []), true)) $status = 'available';
     $imagePath = admin_image('image', 'prop', $current, $errors);
 
     if (empty($errors)) {
@@ -170,7 +173,7 @@ require 'includes/header.php';
       <div class="form-group-admin">
         <label class="form-label-admin">Status</label>
         <select name="status" class="form-input-admin form-select-admin">
-          <?php foreach(['available','sold','pending'] as $s): ?>
+          <?php foreach(array_merge(['available','sold','pending'], can_archive() ? ['archived'] : []) as $s): ?>
             <option value="<?= $s ?>" <?= ($editing&&$editing['status']===$s)||(!$editing&&'available'===$s)?'selected':'' ?>><?= ucfirst($s) ?></option>
           <?php endforeach; ?>
         </select>

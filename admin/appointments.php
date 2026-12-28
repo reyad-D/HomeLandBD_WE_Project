@@ -8,14 +8,8 @@ if (($id = admin_action('visit')) !== null) {
         $s = db()->prepare("SELECT a.*, p.title FROM appointments a JOIN properties p ON p.id = a.property_id WHERE a.id = ?");
         $s->execute([$id]);
         $a = $s->fetch();
-        if ($a && $a['payment_status'] === 'paid' && $a['visit_status'] !== $v) {
-            db()->prepare('UPDATE appointments SET visit_status = ? WHERE id = ?')->execute([$v, $id]);
+        if ($a && visit_set_status($a, $v)) {
             audit('appointment_visit', 'appointment#' . $id, $a['visit_status'] . ' -> ' . $v);
-            $msg = ['confirmed' => 'is confirmed for ' . date('j M Y', strtotime($a['visit_date'])) . '. The owner will call you about the time.',
-                    'visited' => 'is marked as done. We hope it went well.',
-                    'cancelled' => 'was cancelled. Contact us about a refund of the booking fee.',
-                    'requested' => 'is back to waiting for confirmation.'][$v];
-            notify((int)$a['user_id'], 'visit', 'Visit ' . $v, 'Your visit to "' . mb_strimwidth($a['title'], 0, 50, '…') . '" ' . $msg, 'payments.php');
             flash('success', 'Visit ' . ($a['invoice_no'] ?: '#' . $id) . ' marked ' . $v . '.');
         } elseif ($a && $a['payment_status'] !== 'paid') {
             flash('error', 'Only paid bookings can be confirmed.');

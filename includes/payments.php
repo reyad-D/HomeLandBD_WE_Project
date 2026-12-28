@@ -134,11 +134,18 @@ function payment_confirm(string $tranId, string $valId, string $gateway = 'sslco
                            invoice_no = ?, paid_at = NOW() WHERE id = ?")
                 ->execute([$gateway, $valId !== '' ? substr($valId, 0, 80) : null, $bankTran, $card, $invoice, $cur['id']]);
             $pdo->commit();
-            $p = $pdo->prepare('SELECT title FROM properties WHERE id = ?');
+            $p = $pdo->prepare('SELECT title, user_id FROM properties WHERE id = ?');
             $p->execute([$cur['property_id']]);
+            $prop  = $p->fetch();
+            $title = mb_strimwidth((string)$prop['title'], 0, 60, '…');
             notify((int)$cur['user_id'], 'payment', 'Visit booked – payment received',
-                'Your ' . formatPrice((float)$cur['amount']) . ' booking fee for "' . mb_strimwidth((string)$p->fetchColumn(), 0, 60, '…') . '" is paid. Invoice ' . $invoice . '.',
+                'Your ' . formatPrice((float)$cur['amount']) . ' booking fee for "' . $title . '" is paid. Invoice ' . $invoice . '.',
                 'invoice.php?id=' . (int)$cur['id']);
+            // The owner has to know too: they confirm the visit and call the visitor
+            $visitor = is_demo_user((int)$prop['user_id']) ? first_name_only($cur['visitor_name']) : $cur['visitor_name'];
+            notify((int)$prop['user_id'], 'visit', 'New visit request from ' . $visitor,
+                'For "' . $title . '" on ' . date('j M Y', strtotime($cur['visit_date'])) . '. The booking fee is paid. Confirm the visit and agree a time.',
+                'payments.php#requests');
         } else {
             $pdo->commit();
         }
@@ -148,6 +155,27 @@ function payment_confirm(string $tranId, string $valId, string $gateway = 'sslco
     }
     $s->execute([$tranId]);
     return $s->fetch() ?: null;
+}
+
+/** Changes the visit status of a paid booking and tells the visitor. $a = appointment row with the property title. */
+function visit_set_status(array $a, string $new): bool {
+    if ($a['payment_status'] !== 'paid' || $a['visit_status'] === $new) return false;
+    // Only move on from the status the caller saw, so two people can't overwrite each other
+    $u = db()->prepare('UPDATE appointments SET visit_status = ? WHERE id = ? AND visit_status = ?');
+    $u->execute([$new, $a['id'], $a['visit_status']]);
+    if (!$u->rowCount()) return false;
+    $msg = ['confirmed' => 'is confirmed for ' . date('j M Y', strtotime($a['visit_date'])) . '. The owner will call you about the time.',
+            'visited' => 'is marked as done. We hope it went well.',
+            'cancelled' => 'was cancelled. Contact us about a refund of the booking fee.',
+            'requested' => 'is back to waiting for confirmation.'][$new];
+    notify((int)$a['user_id'], 'visit', 'Visit ' . $new, 'Your visit to "' . mb_strimwidth($a['title'], 0, 50, '…') . '" ' . $msg, 'payments.php');
+    return true;
+}
+
+/** Statuses an owner may choose next. */
+function visit_owner_steps(string $current): array {
+    return ['requested' => ['confirmed' => 'Confirm', 'cancelled' => 'Decline'],
+            'confirmed' => ['visited' => 'Mark visited', 'cancelled' => 'Cancel']][$current] ?? [];
 }
 
 /** Marks a still-pending payment as failed or cancelled. */

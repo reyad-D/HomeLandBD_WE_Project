@@ -171,7 +171,7 @@ require 'includes/header.php';
           </td>
           <td><div class="td-name"><?= e($h['name']) ?></div><div class="td-sub"><?= e($h['location']) ?></div></td>
           <td style="font-size:0.8rem;color:var(--gray-500);"><?= e($h['location']) ?></td>
-          <td style="font-weight:700;">৳<?= number_format($h['price_per_share'],0) ?></td>
+          <td style="font-weight:700;"><?= formatPrice((float)$h['price_per_share']) ?></td>
           <td><span style="color:var(--primary);font-weight:700;"><?= $h['expected_roi'] ?>%</span></td>
           <td>
             <div style="font-size:0.78rem;"><?= number_format($h['sold_shares']) ?> / <?= number_format($h['total_shares']) ?></div>

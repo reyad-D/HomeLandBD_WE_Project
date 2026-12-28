@@ -146,7 +146,7 @@ require 'includes/header.php';
     <?php foreach ($recentProps as $p): ?>
       <tr><td><div style="display:flex;gap:12px;align-items:center"><img class="td-img" src="<?= e(imageFor($p)) ?>" alt="" loading="lazy"><a class="td-name" href="<?= url('property-detail.php?id=' . (int)$p['id']) ?>" target="_blank"><?= e(mb_strimwidth($p['title'], 0, 44, '…')) ?></a></div></td>
         <td class="td-sub"><?= e(ucfirst($p['type'])) ?></td><td class="td-sub"><?= e($p['city']) ?></td><td><strong><?= shortPrice((float)$p['price']) ?></strong></td>
-        <td><span class="badge badge-<?= ['available' => 'green', 'pending' => 'yellow', 'sold' => 'red'][$p['status']] ?>"><?= e($p['status']) ?></span></td>
+        <td><span class="badge badge-<?= ['available' => 'green', 'pending' => 'yellow', 'sold'=>'red','archived'=>'gray'][$p['status']] ?>"><?= e($p['status']) ?></span></td>
         <td class="td-sub"><?= date('j M Y', strtotime($p['created_at'])) ?></td></tr>
     <?php endforeach; ?>
   </tbody></table>

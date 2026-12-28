@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             login_failed($email, 'reset');           // counts reset requests per email + IP
             $s = db()->prepare("SELECT id, first_name, email FROM users WHERE email = ? AND status = 'active'");
             $s->execute([$email]);
-            if ($u = $s->fetch()) {
+            if (($u = $s->fetch()) && !is_demo_user((int)$u['id'])) {   // the shared demo password can't be reset
                 [, , $dev] = otp_send($u, 'reset');
                 if ($dev) $_SESSION['dev_code'] = $dev;
             }

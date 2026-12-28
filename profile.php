@@ -8,6 +8,7 @@ $which  = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
+    deny_demo('profile.php');
     $action = $_POST['action'] ?? '';
 
     if ($action === 'update_profile') {
@@ -147,6 +148,7 @@ require 'includes/header.php';
 </section>
 
 <section class="wrap">
+  <?= demo_notice() ?>
   <div class="stat-row">
     <a class="stat" href="<?= url('sell.php') ?>"><div class="k">Listings</div><div class="v num"><?= (int)$c['listings'] ?></div></a>
     <a class="stat" href="<?= url('wishlist.php') ?>"><div class="k">Saved</div><div class="v num"><?= (int)$c['saved'] ?></div></a>
@@ -188,12 +190,13 @@ require 'includes/header.php';
       <h3 style="margin-bottom:18px">Enquiries on my listings</h3>
       <?php if (!$enquiries): ?><p class="muted">When buyers message you about a listing, it shows up here.</p><?php else: ?>
         <div class="list-rows">
-          <?php foreach ($enquiries as $q): ?>
+          <?php foreach ($enquiries as $q):
+            if (is_demo_user()) $q = array_merge($q, ['name' => first_name_only($q['name']), 'email' => '', 'phone' => '', 'message' => 'Message hidden in the demo account.']); ?>
             <div style="padding:18px 0;display:grid;grid-template-columns:1fr auto;gap:16px">
               <div>
                 <div class="row" style="gap:10px;flex-wrap:wrap"><strong><?= e($q['name']) ?></strong><?= status_badge($q['status']) ?><span class="small muted">about <a class="text-link" style="border:0" href="<?= url('property-detail.php?id=' . (int)$q['property_id']) ?>"><?= e(mb_strimwidth($q['title'], 0, 40, '…')) ?></a> · <?= date('j M, g:i a', strtotime($q['created_at'])) ?></span></div>
                 <p style="margin-top:8px"><?= nl2br(e($q['message'])) ?></p>
-                <p class="small" style="margin-top:8px"><a class="text-link" href="mailto:<?= e($q['email']) ?>"><?= icon('mail', 14) ?> <?= e($q['email']) ?></a><?php if ($q['phone']): ?> &nbsp; <a class="text-link" href="tel:<?= e($q['phone']) ?>"><?= icon('phone', 14) ?> <?= e($q['phone']) ?></a><?php endif; ?></p>
+                <p class="small" style="margin-top:8px"><?php if ($q['email']): ?><a class="text-link" href="mailto:<?= e($q['email']) ?>"><?= icon('mail', 14) ?> <?= e($q['email']) ?></a><?php endif; ?><?php if ($q['phone']): ?> &nbsp; <a class="text-link" href="tel:<?= e($q['phone']) ?>"><?= icon('phone', 14) ?> <?= e($q['phone']) ?></a><?php endif; ?></p>
               </div>
               <form method="post" class="row" style="align-self:start"><?= csrf_field() ?><input type="hidden" name="action" value="inquiry_status"><input type="hidden" name="id" value="<?= (int)$q['id'] ?>">
                 <select name="status" class="select" style="height:38px;width:auto" data-autosubmit aria-label="Enquiry status">

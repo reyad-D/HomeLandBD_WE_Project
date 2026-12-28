@@ -8,8 +8,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (($_POST['_do'] ?? '') === 'delete'
 // ---- DELETE ----
 if (($delId = admin_action('delete')) !== null) {
     $id = $delId;
-    db()->prepare("DELETE FROM users WHERE id = ?")->execute([$id]);
-    flash('success', 'User deleted successfully.');
+    if (remove_user($id)) flash('success', 'User deleted successfully.');
+    else flash('error', 'This user has payment records (paid visits or investments), so the account can\'t be deleted.');
     redirect('users.php');
 }
 

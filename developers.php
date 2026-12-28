@@ -26,9 +26,9 @@ $dev = [
 
 $team = [
     [
-        'initials' => 'IM', 'name' => 'Imran Munshi', 'role' => 'Front-end developer · UI design (v1)',
-        'bio'  => 'Designed and built the original interface, page layouts and responsive behaviour for the first version of the site.',
-        'skills' => ['HTML5', 'CSS3', 'JavaScript', 'Responsive design', 'Figma'],
+        'initials' => 'IM', 'name' => 'Imran Munshi', 'role' => 'Front-end developer (v1)',
+        'bio'  => 'Worked with the lead developer on the front end of the first version, contributing to page layouts and responsive styling.',
+        'skills' => ['HTML5', 'CSS3', 'JavaScript', 'Responsive design'],
     ],
 ];
 

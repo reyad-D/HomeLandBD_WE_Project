@@ -33,6 +33,7 @@ db()->prepare('INSERT INTO inquiries (property_id, user_id, name, email, phone, 
 
 $t = db()->prepare('SELECT title FROM properties WHERE id = ?');
 $t->execute([$pid]);
-notify((int)$owner, 'enquiry', 'New enquiry from ' . $name, 'About "' . mb_strimwidth((string)$t->fetchColumn(), 0, 60, '…') . '": ' . mb_strimwidth($msg, 0, 140, '…'), 'profile.php#enquiries');
+$demo = is_demo_user((int)$owner);   // anyone can read the demo account's notifications
+notify((int)$owner, 'enquiry', 'New enquiry from ' . ($demo ? first_name_only($name) : $name), 'About "' . mb_strimwidth((string)$t->fetchColumn(), 0, 60, '…') . '"' . ($demo ? '.' : ': ' . mb_strimwidth($msg, 0, 140, '…')), 'profile.php#enquiries');
 
 json_out(['success' => true, 'message' => 'Thanks ' . htmlspecialchars(explode(' ', $name)[0]) . ' – your message is with the owner. They usually reply within a day.']);

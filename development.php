@@ -42,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // ---- Submit a new request ----
+    deny_demo('development.php');
     $tab = 'submit';
     $in = [
         'title'       => trim($_POST['title'] ?? ''),
@@ -208,8 +209,9 @@ require 'includes/header.php';
               <?php endif; ?>
               <p class="label" style="margin-top:18px">Interested developers (<?= (int)$p['interests'] ?>)</p>
               <?php if (empty($intBy[$p['id']])): ?><p class="small muted">No one yet – most projects get their first response within a week.</p>
-              <?php else: ?><div class="list-rows small"><?php foreach ($intBy[$p['id']] as $i): ?>
-                <div style="padding:10px 0"><strong><?= e($i['first_name'] . ' ' . $i['last_name']) ?></strong> · <a class="text-link" style="border:0" href="mailto:<?= e($i['email']) ?>"><?= e($i['email']) ?></a><?= $i['phone'] ? ' · ' . e($i['phone']) : '' ?><?php if ($i['message']): ?><br><span class="muted"><?= e($i['message']) ?></span><?php endif; ?></div>
+              <?php else: ?><div class="list-rows small"><?php foreach ($intBy[$p['id']] as $i):
+                if (is_demo_user()) $i = array_merge($i, ['last_name' => '', 'email' => '', 'phone' => '', 'message' => '']); ?>
+                <div style="padding:10px 0"><strong><?= e($i['first_name'] . ' ' . $i['last_name']) ?></strong> · <?php if ($i['email']): ?><a class="text-link" style="border:0" href="mailto:<?= e($i['email']) ?>"><?= e($i['email']) ?></a><?php else: ?><span class="muted">contact details hidden</span><?php endif; ?><?= $i['phone'] ? ' · ' . e($i['phone']) : '' ?><?php if ($i['message']): ?><br><span class="muted"><?= e($i['message']) ?></span><?php endif; ?></div>
               <?php endforeach; ?></div><?php endif; ?>
             <?php endif; ?>
 

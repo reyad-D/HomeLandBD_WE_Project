@@ -1,5 +1,6 @@
 <?php
 require 'config.php';
+release_expired_reservations();
 
 $id = (int)($_GET['id'] ?? 0);
 $s  = db()->prepare('SELECT * FROM hotels WHERE id = ?');
@@ -45,7 +46,7 @@ require 'includes/header.php';
       <div class="row" style="gap:8px;margin-bottom:14px"><span class="badge"><?= e($hotel['location']) ?></span><?= status_badge($open ? 'available' : 'closed') ?></div>
       <h1 class="display-sm"><?= e($hotel['name']) ?></h1>
     </div>
-    <div style="text-align:right">
+    <div class="detail-side">
       <div class="detail-price num"><?= $roi ?>%</div>
       <p class="muted small" style="margin-top:8px">expected yearly return</p>
     </div>
@@ -197,7 +198,7 @@ $extraJs = <<<JS
     try {
       const pay = document.querySelector('input[name=pay]:checked').value;
       const r = await postJSON('api/invest.php', { hotel_id: C.id, shares: clamp(), payment: pay });
-      doneMsg.textContent = r.shares + ' share' + (r.shares > 1 ? 's' : '') + ' in ' + r.hotel + ' are held for you for 48 hours.';
+      doneMsg.textContent = r.shares + ' share' + (r.shares > 1 ? 's' : '') + ' in ' + r.hotel + ' are held for you for ' + r.hours + (r.hours > 1 ? ' hours.' : ' hour.');
       dRef.textContent = r.reference; dAmt.textContent = r.total; dMethod.textContent = r.method;
       openModal('doneModal');
       document.getElementById('doneModal').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'doneModal') location.reload(); }, { once: true });

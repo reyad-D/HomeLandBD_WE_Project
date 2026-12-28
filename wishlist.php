@@ -4,7 +4,7 @@ requireLogin();
 
 $stmt = db()->prepare('
     SELECT p.* FROM wishlist w JOIN properties p ON p.id = w.property_id
-    WHERE w.user_id = ? ORDER BY w.created_at DESC');
+    WHERE w.user_id = ? AND p.status <> "archived" ORDER BY w.created_at DESC');
 $stmt->execute([$_SESSION['user_id']]);
 $items = $stmt->fetchAll();
 

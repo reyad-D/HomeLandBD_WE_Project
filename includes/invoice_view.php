@@ -1,5 +1,6 @@
 <?php
 // includes/invoice_view.php – printable invoice. Expects $a (appointment joined with property + user) and $backUrl.
+$phone = is_demo_user((int)$a['user_id']) && empty($_SESSION['admin_id']) ? 'Phone hidden (demo account)' : $a['visitor_phone'];
 $nid = !empty($a['nid_enc']) ? nid_mask($a['nid_enc']) : '';
 send_csp();
 ?><!DOCTYPE html>
@@ -29,7 +30,7 @@ send_csp();
   <section class="inv-parties">
     <div>
       <h4>Billed to</h4>
-      <p><strong><?= e($a['first_name'] . ' ' . $a['last_name']) ?></strong><br><?= e($a['email']) ?><br><?= e($a['visitor_phone']) ?><?= $nid ? '<br>NID ' . e($nid) : '' ?></p>
+      <p><strong><?= e($a['first_name'] . ' ' . $a['last_name']) ?></strong><br><?= e($a['email']) ?><br><?= e($phone) ?><?= $nid ? '<br>NID ' . e($nid) : '' ?></p>
     </div>
     <div>
       <h4>From</h4>

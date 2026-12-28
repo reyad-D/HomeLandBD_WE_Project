@@ -177,7 +177,7 @@ require 'includes/header.php';
           <td><div class="td-name"><?= e(substr($r['title'],0,30)) ?></div>
               <div class="td-sub"><?= e($r['dev_type']) ?></div></td>
           <td><span class="badge badge-blue" style="font-size:0.7rem;"><?= e($r['dev_type']) ?></span></td>
-          <td style="font-weight:700;color:var(--primary);">৳<?= number_format($r['budget']) ?></td>
+          <td style="font-weight:700;color:var(--primary);"><?= formatPrice((float)$r['budget']) ?></td>
           <td style="font-size:0.8rem;color:var(--gray-500);"><?= e($r['city'].', '.$r['state']) ?></td>
           <td>
             <div style="font-size:0.82rem;font-weight:600;"><?= e($r['first_name'].' '.$r['last_name']) ?></div>

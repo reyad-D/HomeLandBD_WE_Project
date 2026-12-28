@@ -168,10 +168,12 @@ require_once __DIR__ . '/includes/components.php';
 require_once __DIR__ . '/includes/mailer.php';
 require_once __DIR__ . '/includes/otp.php';
 require_once __DIR__ . '/includes/notify.php';
+require_once __DIR__ . '/includes/records.php';
 
 // ---- Auth helpers ----
+/** True only for a signed-in user whose account still exists and is active (blocked users lose access at once). */
 function isLoggedIn(): bool {
-    return isset($_SESSION['user_id']);
+    return currentUser() !== null;
 }
 
 function loginUser(int $id, string $name): void {
@@ -190,11 +192,13 @@ function requireLogin(): void {
 }
 
 function currentUser(): ?array {
-    if (!isLoggedIn()) return null;
-    static $user = false;
-    if ($user === false) {
+    static $user = null, $loadedFor = 0;
+    $uid = (int)($_SESSION['user_id'] ?? 0);
+    if (!$uid) return null;
+    if ($loadedFor !== $uid) {
+        $loadedFor = $uid;
         $stmt = db()->prepare('SELECT * FROM users WHERE id = ?');
-        $stmt->execute([$_SESSION['user_id']]);
+        $stmt->execute([$uid]);
         $user = $stmt->fetch() ?: null;
         if ($user) unset($user['password'], $user['nid_enc'], $user['nid_hash']);   // never carry secrets around
         if (!$user || $user['status'] !== 'active') {   // deleted or blocked mid-session
@@ -208,7 +212,8 @@ function currentUser(): ?array {
 /** Only allow redirects to our own pages (prevents open redirects). */
 function safeRedirectTarget(?string $target): string {
     $allowed = ['home.php','buy.php','sell.php','development.php','invest.php','wishlist.php',
-                'profile.php','about.php','developers.php','property-detail.php','hotel-detail.php'];
+                'profile.php','about.php','developers.php','property-detail.php','hotel-detail.php',
+                'book.php','payments.php','payment_result.php','invoice.php','notifications.php'];
     $target = (string)$target;
     $page   = strtok($target, '?') ?: '';
     return in_array($page, $allowed, true) ? $target : 'index.php';
@@ -238,7 +243,10 @@ function flash(string $key, string $msg = ''): string {
 }
 
 function formatPrice(float $price): string {
-    return '৳' . number_format($price, 0);
+    // Bangladeshi grouping: 1,85,00,000 (last three digits, then pairs)
+    $n = number_format(abs($price), 0, '', '');
+    if (strlen($n) > 3) $n = preg_replace('/\B(?=(\d{2})+$)/', ',', substr($n, 0, -3)) . ',' . substr($n, -3);
+    return ($price < 0 ? '-' : '') . '৳' . $n;
 }
 
 /** Short Bangladeshi format: 1.37 Cr / 49.5 Lakh */

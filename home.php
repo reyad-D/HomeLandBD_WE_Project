@@ -19,7 +19,7 @@ $c = $c->fetch();
 // Recent activity across the member's account
 try {
     $act = db()->prepare("
-        (SELECT 'enquiry' k, CONCAT(i.name, ' asked about ', LEFT(p.title, 40)) t, i.created_at w, CONCAT('profile.php#enquiries') href FROM inquiries i JOIN properties p ON p.id = i.property_id WHERE p.user_id = ?)
+        (SELECT 'enquiry' k, CONCAT(SUBSTRING_INDEX(i.name, ' ', 1), ' asked about ', LEFT(p.title, 40)) t, i.created_at w, CONCAT('profile.php#enquiries') href FROM inquiries i JOIN properties p ON p.id = i.property_id WHERE p.user_id = ?)
         UNION ALL
         (SELECT 'invest', CONCAT('Reserved ', i.shares, ' shares in ', h.name, ' (', i.payment_status, ')'), i.created_at, CONCAT('hotel-detail.php?id=', h.id) FROM investments i JOIN hotels h ON h.id = i.hotel_id WHERE i.user_id = ?)
         UNION ALL
@@ -34,7 +34,7 @@ try {
     $act->execute([$uid, $uid, $uid, $uid, $uid, $uid]);
 } catch (PDOException $e) {   // appointments table not reachable yet (update 004 not applied or not granted)
     $act = db()->prepare("
-        (SELECT 'enquiry' k, CONCAT(i.name, ' asked about ', LEFT(p.title, 40)) t, i.created_at w, CONCAT('profile.php#enquiries') href FROM inquiries i JOIN properties p ON p.id = i.property_id WHERE p.user_id = ?)
+        (SELECT 'enquiry' k, CONCAT(SUBSTRING_INDEX(i.name, ' ', 1), ' asked about ', LEFT(p.title, 40)) t, i.created_at w, CONCAT('profile.php#enquiries') href FROM inquiries i JOIN properties p ON p.id = i.property_id WHERE p.user_id = ?)
         UNION ALL
         (SELECT 'invest', CONCAT('Reserved ', i.shares, ' shares in ', h.name, ' (', i.payment_status, ')'), i.created_at, CONCAT('hotel-detail.php?id=', h.id) FROM investments i JOIN hotels h ON h.id = i.hotel_id WHERE i.user_id = ?)
         UNION ALL

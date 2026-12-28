@@ -115,7 +115,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $destNames = ['buy.php' => 'browse properties', 'sell.php' => 'list a property', 'development.php' => 'post a development request',
               'invest.php' => 'invest', 'wishlist.php' => 'see your saved properties', 'profile.php' => 'open your profile',
-              'property-detail.php' => 'save this property', 'hotel-detail.php' => 'invest in this hotel'];
+              'property-detail.php' => 'save this property', 'book.php' => 'book your visit', 'payments.php' => 'see your visits and payments',
+              'hotel-detail.php' => 'invest in this hotel'];
 $dest = isset($_GET['redirect']) ? ($destNames[strtok($redirect, '?')] ?? '') : '';
 $old  = fn($k) => e($_POST[$k] ?? '');
 ?>
@@ -126,7 +127,7 @@ $old  = fn($k) => e($_POST[$k] ?? '');
   <title><?= $tab === 'register' ? 'Create account' : 'Sign in' ?> · HomeLandBD</title>
   <meta name="csrf-token" content="<?= csrf_token() ?>"><meta name="base-url" content="<?= e(BASE_URL) ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Instrument+Sans:wght@400;500;600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= asset('styles.css') ?>">
 </head>
 <body>

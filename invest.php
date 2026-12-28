@@ -1,5 +1,6 @@
 <?php
 require 'config.php';
+release_expired_reservations();
 
 $hotels = db()->query("SELECT * FROM hotels WHERE status = 'available' ORDER BY expected_roi DESC")->fetchAll();
 $stats  = db()->query("

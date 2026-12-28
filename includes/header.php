@@ -27,7 +27,7 @@ $errorFlash   = flash('error');
   <link rel="apple-touch-icon" href="<?= asset('assets/img/apple-touch-icon.png') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Instrument+Sans:wght@400;500;600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= asset('styles.css') ?>">
   <script nonce="<?= CSP_NONCE ?>">document.addEventListener('error',function(e){if(e.target&&e.target.tagName==='IMG')e.target.style.opacity='0'},true);</script>
 </head>

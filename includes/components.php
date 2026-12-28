@@ -57,7 +57,7 @@ function status_badge(string $status): string {
         'available' => 'ok', 'approved' => 'ok', 'paid' => 'ok', 'active' => 'ok', 'contacted' => 'ok',
         'pending' => 'warn', 'reviewing' => 'info', 'new' => 'info',
         'sold' => 'err', 'rejected' => 'err', 'failed' => 'err', 'closed' => '', 'blocked' => 'err', 'refunded' => '',
-        'cancelled' => '', 'requested' => 'info', 'confirmed' => 'ok', 'visited' => 'ok',
+        'archived' => '', 'cancelled' => '', 'requested' => 'info', 'confirmed' => 'ok', 'visited' => 'ok',
     ];
     $cls = isset($map[$status]) && $map[$status] ? 'badge badge-' . $map[$status] : 'badge';
     return '<span class="' . $cls . '">' . e($status) . '</span>';

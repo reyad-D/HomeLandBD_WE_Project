@@ -32,7 +32,7 @@ require 'includes/header.php';
           <td><div class="td-name"><?= e($w['prop_title']) ?></div>
               <div class="td-sub"><?= e($w['city']) ?></div></td>
           <td><span class="badge badge-blue"><?= ucfirst(e($w['type'])) ?></span></td>
-          <td style="font-weight:700;color:var(--primary);">৳<?= number_format($w['price']) ?></td>
+          <td style="font-weight:700;color:var(--primary);"><?= formatPrice((float)$w['price']) ?></td>
           <td style="font-size:0.78rem;color:var(--gray-400);"><?= date('M j, Y',strtotime($w['created_at'])) ?></td>
           <td><button class="btn-admin btn-danger btn-sm-admin"
                       onclick="confirmDelete('wishlist.php', <?= (int)$w['id'] ?>,'this wishlist entry')">Delete</button></td>

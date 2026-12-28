@@ -1,5 +1,6 @@
 <?php // admin/investments.php – confirm payments, release shares on failure/refund
 require '../config.php'; require 'admin_config.php'; requireAdmin();
+release_expired_reservations();
 
 if (($id = admin_action('status')) !== null) {
     $new = $_POST['_val'] ?? '';
@@ -26,6 +27,8 @@ if (($id = admin_action('status')) !== null) {
             $pdo->prepare('UPDATE hotels SET sold_shares = sold_shares + ? WHERE id = ?')->execute([$inv['shares'], $inv['hotel_id']]);
         }
         $pdo->prepare('UPDATE investments SET payment_status = ? WHERE id = ?')->execute([$new, $id]);
+        // Set back to pending by hand: no deadline, it waits for an admin
+        if ($new === 'pending' && reservations_can_expire()) $pdo->prepare('UPDATE investments SET expires_at = NULL WHERE id = ?')->execute([$id]);
         flash('success', 'Investment ' . $inv['reference'] . ' marked as ' . $new . '.');
         $notifyInv = $inv;
     }
@@ -115,5 +118,5 @@ require 'includes/header.php';
   </div>
   <?php endif; ?>
 </div>
-<p class="td-sub" style="margin-top:14px">Marking a reservation <strong>failed</strong> or <strong>refunded</strong> returns its shares to the hotel automatically.</p>
+<p class="td-sub" style="margin-top:14px">Marking a reservation <strong>failed</strong> or <strong>refunded</strong> returns its shares to the hotel automatically. Unpaid reservations are released after <?= RESERVE_HOURS ?> hours.</p>
 <?php require 'includes/footer.php'; ?>

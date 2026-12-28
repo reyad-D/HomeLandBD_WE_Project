@@ -6,6 +6,8 @@ requireLogin();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('profile.php');
 require_csrf();
 
+deny_demo('profile.php');
+
 $uid  = (int)$_SESSION['user_id'];
 $stmt = db()->prepare('SELECT password FROM users WHERE id = ?');
 $stmt->execute([$uid]);
@@ -16,22 +18,11 @@ if (!$hash || !password_verify((string)($_POST['password'] ?? ''), $hash)) {
     redirect('profile.php#danger');
 }
 
-// Investments reference hotels with RESTRICT, so keep a record by refusing if any are paid.
-$paid = db()->prepare("SELECT COUNT(*) FROM investments WHERE user_id = ? AND payment_status = 'paid'");
-$paid->execute([$uid]);
-if ((int)$paid->fetchColumn() > 0) {
-    flash('error', 'You have active hotel investments. Contact support to close them before deleting your account.');
+// Unpaid bookings and reservations go with the account; paid ones are records we have to keep.
+if (!remove_user($uid)) {
+    flash('error', 'Your account has payment records (paid visits or hotel investments). Contact support to close it.');
     redirect('profile.php#danger');
 }
-
-// Remove uploaded photos, then the user (child rows cascade).
-$imgs = db()->prepare('SELECT image FROM properties WHERE user_id = ?');
-$imgs->execute([$uid]);
-foreach ($imgs->fetchAll(PDO::FETCH_COLUMN) as $img) delete_uploaded_image($img);
-$av = db()->prepare('SELECT avatar FROM users WHERE id = ?');
-$av->execute([$uid]);
-delete_uploaded_image($av->fetchColumn() ?: null);
-db()->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
 
 $_SESSION = [];
 session_destroy();
